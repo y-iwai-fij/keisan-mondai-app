@@ -1,0 +1,2 @@
+# Claude Code の個人設定（「もう聞かないで」で許可したコマンドが平文で残るため push しない）
+.claude/settings.local.json
