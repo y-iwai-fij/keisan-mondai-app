@@ -3,34 +3,43 @@
 iPad で動く、連立方程式と「比の変換」の自動生成ドリル。
 手書き計算メモ（Apple Pencil / 指）を同じ画面に備え、直近10問の正答率でレベルが自動調整されます。
 
+> **このリポジトリには2つのアプリがあります。**
+> ルート（このページの説明）が**連立方程式ドリル**、`ichiji/` フォルダが**1次関数ドリル**です。
+> iPad に入れる URL は、連立が `https://<ユーザー名>.github.io/keisan-mondai-app/`、
+> 1次関数が `https://<ユーザー名>.github.io/keisan-mondai-app/ichiji/` です（ホーム画面のアイコンは別々に増えます）。
+> 1次関数ドリルの説明は [`ichiji/README.md`](ichiji/README.md)。
+
 ## ファイル構成
 
-| ファイル | 役割 |
+| パス | 役割 |
 |---|---|
-| `index.html` | 本体（外部通信ゼロ・1ファイル完結） |
-| `sw.js` | Service Worker。オフライン起動用 |
-| `manifest.webmanifest` | ホーム画面追加時の設定（全画面表示） |
-| `icon-180.png` / `icon-512.png` | アプリアイコン |
+| `index.html` | 連立方程式ドリルの本体（外部通信ゼロ・1ファイル完結） |
+| `sw.js` | 連立ドリルの Service Worker。オフライン起動用（`ichiji/` には手を出さない） |
+| `manifest.webmanifest` | 連立ドリルのホーム画面追加時の設定（全画面表示） |
+| `icon-180.png` / `icon-512.png` | 連立ドリルのアプリアイコン |
+| `ichiji/` | **1次関数ドリル**一式（`index.html` / `sw.js` / `manifest.webmanifest` / `icon-180.png` / `icon-512.png` / `README.md`） |
 
 ---
 
 ## 1. GitHub Pages に公開する手順
 
-1. GitHub にログインし、**New repository** を作成
-   - Repository name: `renritsu-drill`（任意）
-   - **Public** を選択（無料プランでは Pages は Public のみ）
-   - 「Add a README file」は**チェックしない**
-2. 作成後の画面で **uploading an existing file** をクリック
-3. このフォルダ内の **5ファイルすべて**（`index.html` / `sw.js` / `manifest.webmanifest` / `icon-180.png` / `icon-512.png`）をドラッグ＆ドロップ → **Commit changes**
-4. リポジトリの **Settings** → 左メニュー **Pages**
+リポジトリは `keisan-mondai-app`（Public・公開済み）。更新するときは、**ルートの5ファイルと `ichiji/` フォルダごと**同じリポジトリに入れます。
+
+1. GitHub のリポジトリ `keisan-mondai-app` を開く
+2. ファイルを差し替える（**Add file → Upload files**、またはコマンドで push）
+   - 連立ドリル：ルートの `index.html` / `sw.js` / `manifest.webmanifest` / `icon-180.png` / `icon-512.png`
+   - 1次関数ドリル：`ichiji/` フォルダの中身（フォルダごとドラッグすれば、フォルダ構成のまま入る）
+3. **Commit changes**
+4. 初めて公開するときだけ：リポジトリの **Settings** → 左メニュー **Pages**
    - Source: **Deploy from a branch**
    - Branch: **main** / **/(root)** → **Save**
-5. 1〜2分待つと Pages の画面に URL が表示されます
-   `https://<ユーザー名>.github.io/renritsu-drill/`
+5. 1〜2分待つと、次の2つの URL で開けます
+   - 連立方程式ドリル：`https://<ユーザー名>.github.io/keisan-mondai-app/`
+   - 1次関数ドリル：`https://<ユーザー名>.github.io/keisan-mondai-app/ichiji/`
 
 ## 2. iPad でアプリとして使えるようにする
 
-1. iPad の **Safari** で上記 URL を開く
+1. iPad の **Safari** で、使いたいアプリの URL（上の2つのどちらか）を開く
 2. 画面下部（または右上）の **共有ボタン**（□に↑）をタップ
 3. **「ホーム画面に追加」** をタップ → 追加
 4. 以後、**ホーム画面のアイコンから全画面で起動**します
@@ -38,13 +47,15 @@ iPad で動く、連立方程式と「比の変換」の自動生成ドリル。
    - 一度起動しておけば、**オフラインでも動きます**
 
 > 初回だけネット接続が必要です（Service Worker がファイルを保存するため）。
+> 連立と1次関数は別のアプリなので、**それぞれ1回ずつ**、ネットにつないで開いてからホーム画面に追加します。
 
 ## 3. 内容を更新したいとき
 
 1. GitHub 上でファイルを差し替える（`index.html` をアップロードし直す）
-2. **`sw.js` の `var CACHE = 'renritsu-drill-v6';` の版番号を上げる**
-   （例: `renritsu-drill-v7`）
+2. **`sw.js` の `var CACHE = 'renritsu-drill-v7';` の版番号を上げる**
+   （例: `renritsu-drill-v8`）
    ※ これをやらないと iPad に古い版が残り続けることがあります
+   （1次関数ドリルを更新したときは、`ichiji/sw.js` の `var CACHE = 'ichiji-drill-v1';` の版番号を上げます）
 3. iPad でアプリを起動すると、次回起動時までに自動で新しい版に入れ替わります
 
 ---

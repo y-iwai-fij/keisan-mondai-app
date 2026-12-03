@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="1次関数ドリル">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>1次関数ドリル</title>
+<style>
+:root{
+  --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --sub:#64748b; --line:#e2e8f0;
+  --blue:#0f766e; --blue-d:#115e59; --blue-l:#f0fdfa; --blue-ring:rgba(15,118,110,.18);
+  --orange:#ea580c; --green:#16a34a; --red:#dc2626;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  background:var(--bg); color:var(--ink);
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column; overflow:hidden;
+  touch-action:manipulation; overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font:inherit}
+
+/* ===== error banner ===== */
+#errbar{display:none;background:var(--red);color:#fff;padding:10px 14px;font-size:13px;
+  white-space:pre-wrap;word-break:break-all;line-height:1.5;flex:none}
+
+/* ===== header ===== */
+header{
+  flex:none; background:var(--blue); color:#fff;
+  padding:calc(10px + var(--safe-t)) calc(14px + var(--safe-r)) 10px calc(14px + var(--safe-l));
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  box-shadow:0 1px 4px rgba(15,23,42,.18);
+}
+header h1{font-size:16px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.hdr-spacer{flex:1}
+.btn{border-radius:999px;padding:7px 15px;font-size:14px;font-weight:700;white-space:nowrap;
+  transition:transform .08s, background .15s}
+.btn:active{transform:scale(.95)}
+.btn-w{background:#fff;color:var(--blue)}
+.btn-g{background:rgba(255,255,255,.22);color:#fff}
+.btn-g.on{background:#fbbf24;color:#432c00}
+
+/* ===== status strip ===== */
+.status{
+  flex:none; background:#fff; border-bottom:1px solid var(--line);
+  padding:8px calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l));
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px;
+}
+.lv{font-weight:800;font-size:15px;color:var(--blue);white-space:nowrap}
+.lv small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+.win{display:flex;gap:4px}
+.win i{width:16px;height:16px;border-radius:5px;background:#e2e8f0;display:block}
+.win i.o{background:var(--green)}
+.win i.x{background:var(--red)}
+.status .msg{color:var(--sub);font-weight:600}
+.status .reset{margin-left:auto;font-size:12px;color:var(--sub);text-decoration:underline}
+
+/* ===== layout ===== */
+main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));min-height:0}
+.left{width:400px;flex:none;display:flex;flex-direction:column;gap:12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.right{flex:1;min-width:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+@media (max-width:860px){ .left{width:350px} }
+@media (max-width:700px){
+  main{flex-direction:column}
+  .left{width:auto;flex:none;overflow:visible}
+  .right{min-height:300px}
+}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:11px;font-weight:800;color:var(--sub);letter-spacing:.12em;margin-bottom:10px}
+.card h2.h-ans{margin-top:16px}
+
+/* ===== math ===== */
+.math{font-family:"Times New Roman",Times,serif;font-size:26px;line-height:1.75}
+.math i{font-style:italic}
+.qbox{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;min-height:96px;
+  display:flex;align-items:center;transition:background .15s}
+.qbox.okflash{background:#dcfce7}
+.qwrap{width:100%}
+.qeq{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
+.qeq.sm{font-size:21px}
+.qask{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  font-size:14px;line-height:1.7;color:var(--sub);margin-top:7px;white-space:normal}
+.qask:empty{display:none}
+.qask b{color:var(--ink)}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .2em;line-height:1.2;font-size:.92em}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 .28em}
+.frac>span:last-child{padding:0 .28em}
+.gsvg{display:block;width:100%;max-width:310px;height:auto;margin:0 auto;max-height:46vh}
+.dsvg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;max-height:42vh}
+.gsvg .gl{stroke:#e2e8f0;stroke-width:1}
+.gsvg .ax,.dsvg .ax{stroke:#334155;stroke-width:1.6}
+.gsvg .fn{stroke:#0f766e;stroke-width:2.4;stroke-linecap:round}
+.gsvg .dot{fill:#ea580c;stroke:#fff;stroke-width:1.2}
+.gsvg .dot2{fill:#ea580c;stroke:#fff;stroke-width:1.4}
+.gsvg .stl{stroke:#ea580c;stroke-width:1.8;stroke-dasharray:4 3;fill:none}
+.gsvg .stt{font:700 11px -apple-system,"Hiragino Sans",sans-serif;fill:#c2410c}
+.gsvg .tk,.dsvg .tk{font:10px -apple-system,"Hiragino Sans",sans-serif;fill:#64748b}
+/* 目盛りの数字は線や点の上に描くので、白い縁取りで読めるようにする */
+.gsvg .tk{paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.gsvg .ln,.dsvg .ln{font:italic 13px "Times New Roman",serif;fill:#334155}
+.dsvg .gl{stroke:#eef2f7;stroke-width:1}
+.dsvg .gd{stroke:#94a3b8;stroke-width:1;stroke-dasharray:3 3}
+.dsvg .fn{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.dsvg .s0{stroke:#0f766e}
+.dsvg .s1{stroke:#2563eb}
+.dsvg .s2{stroke:#ea580c}
+.dsvg .dot{stroke:#fff;stroke-width:1.2}
+.dsvg .d0{fill:#0f766e}.dsvg .d1{fill:#2563eb}.dsvg .d2{fill:#ea580c}
+.dsvg .tk{font-size:11px;fill:#334155}
+.dsvg .at{font:12px -apple-system,"Hiragino Sans",sans-serif;fill:#475569}
+.dsvg .sl{font:700 13px -apple-system,"Hiragino Sans",sans-serif}
+.dsvg .sl1{fill:#2563eb}.dsvg .sl2{fill:#ea580c}
+
+/* ===== answer ===== */
+.ansrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;margin-bottom:6px;min-height:46px}
+.albl{font-family:"Times New Roman",Times,serif;font-size:22px;white-space:nowrap}
+.albl i{font-style:italic}
+.albl small{font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:13px;color:var(--sub)}
+.anote{font-size:11.5px;color:var(--sub);margin-bottom:10px;min-height:1em}
+.fld{display:inline-flex;align-items:center;gap:3px}
+.fld .sg{display:none;font-size:24px;font-weight:700;font-family:"Times New Roman",Times,serif}
+.fld .sg.neg{display:inline}
+.fld .stk{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fld input{width:74px;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 4px;
+  text-align:center;font-size:22px;font-weight:700;outline:none;background:#fff;color:var(--ink);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.fld input.active{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 3px var(--blue-ring)}
+.fld .bar{display:none;height:2.5px;width:100%;background:var(--ink);border-radius:2px}
+.fld.isfrac .bar{display:block}
+.fld.isfrac input{width:62px;padding:5px 3px}
+.fld .in-d{display:none}
+.fld.isfrac .in-d{display:block}
+
+/* ===== テンキー ===== */
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.pad button{height:54px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;
+  font-size:25px;font-weight:700;color:var(--ink);transition:transform .06s,background .12s;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.pad button:active{transform:scale(.94);background:#e2e8f0}
+.pad .k-0{grid-column:span 3}
+.pad .k-c{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-size:22px}
+.pad .k-c:active{background:#fee2e2}
+.pad .k-minus{background:#fffbeb;border-color:#fde68a;color:#92400e;font-size:28px}
+.pad .k-minus:active{background:#fef3c7}
+.pad .k-f{background:var(--blue-l);border-color:#99f6e4;color:var(--blue-d);font-size:16px}
+.pad .k-f:active{background:#ccfbf1}
+.pad .k-b{background:#f1f5f9;font-size:22px;color:var(--sub)}
+.pad button.off{opacity:.32;pointer-events:none}
+
+.btn-check{width:100%;background:var(--orange);color:#fff;padding:14px;border-radius:14px;
+  font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(234,88,12,.3)}
+.btn-check:active{transform:scale(.97)}
+.btn-check:disabled{background:#cbd5e1;box-shadow:none;color:#fff}
+.btn-check.arrow{font-size:34px;line-height:1;padding:12px}
+.btn-next{width:100%;background:var(--blue);color:#fff;padding:14px;border-radius:14px;
+  font-size:17px;font-weight:800;margin-top:10px;box-shadow:0 4px 12px rgba(15,118,110,.28)}
+.btn-next:active{transform:scale(.97)}
+
+.result{margin-top:12px;padding:12px;border-radius:12px;text-align:center;font-weight:800;font-size:16px}
+.result.ok{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.result.ng{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.result .math{font-size:20px;font-weight:700}
+
+/* ===== solution ===== */
+.sol{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.sol.show{display:block}
+.sol h3{font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.1em;margin-bottom:10px}
+.step{margin-bottom:12px}
+.step .lb{font-size:12.5px;font-weight:700;color:var(--blue-d);margin-bottom:5px}
+.step .bd{font-family:"Times New Roman",Times,serif;font-size:17.5px;line-height:1.8;
+  background:#f8fafc;border-radius:9px;padding:9px 12px;overflow-wrap:anywhere}
+.step .bd .line{white-space:normal}
+.step .qgr{margin:2px 0 6px}
+.warn{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-size:13.5px;
+  line-height:1.7;white-space:normal!important;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;
+  border-radius:8px;padding:8px 10px;margin-top:4px}
+.sol-toggle{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px;
+  font-size:13px;font-weight:700;color:var(--sub);background:#f8fafc}
+
+/* ===== 計算トレーニング ===== */
+.tp h3{font-size:18px;font-weight:800;color:var(--blue-d);margin-bottom:8px}
+.tp p{font-size:14px;line-height:1.7;color:var(--sub);margin-bottom:10px}
+.tp ul{margin:0 0 12px 18px;font-size:13.5px;line-height:1.7;color:var(--sub)}
+.tp .rec{display:flex;gap:10px;margin:12px 0}
+.tp .rec div{flex:1;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+  font-size:11.5px;color:var(--sub);font-weight:700}
+.tp .rec b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tp .big{font-size:44px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;line-height:1.1}
+.tp .newbest{display:inline-block;background:#fbbf24;color:#432c00;font-weight:800;font-size:13px;
+  border-radius:999px;padding:3px 12px;margin:6px 0}
+.tp .diff{font-size:14px;font-weight:700;margin:8px 0}
+.tp .diff.fast{color:#15803d}.tp .diff.slow{color:#b45309}
+.tp .wi{border:1px solid #fecaca;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.tp .wi .q{font-family:"Times New Roman",Times,serif;font-size:22px;line-height:1.7}
+.tp .wi .q .qask{font-size:12.5px;margin-top:2px}
+.tp .wi .ans{font-size:13.5px;margin:4px 0 8px;color:var(--ink)}
+.tp .wi .ans .bad{color:#b91c1c;font-weight:700}
+.tp .wi .ans .good{color:#15803d;font-weight:700}
+.tp .wi .math{font-size:19px}
+
+/* ===== canvas ===== */
+.pad-label{position:absolute;top:8px;left:14px;right:220px;color:#cbd5e1;font-size:12px;
+  pointer-events:none;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canvas-tools{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px}
+.ctool{border:1px solid var(--line);background:rgba(255,255,255,.92);border-radius:10px;
+  padding:7px 12px;font-size:13px;font-weight:700;color:var(--sub);
+  box-shadow:0 1px 3px rgba(15,23,42,.08);-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none}
+.ctool:active{background:#e2e8f0}
+.ctool.undo{display:none;color:var(--blue-d);border-color:#99f6e4;background:var(--blue-l)}
+.ctool.undo.on{display:block}
+#canvas{
+  display:block;width:100%;height:100%;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background-image:linear-gradient(#eef2f7 1px,transparent 1px),linear-gradient(90deg,#eef2f7 1px,transparent 1px);
+  background-size:24px 24px;
+}
+/* 縦向きで高さが足りない iPad（768×1024 など）は、テンキーとグラフを少し小さくして「答え合わせ」まで届かせる */
+@media (orientation:portrait) and (max-height:1100px){
+  .pad button{height:48px}
+  .pad{gap:6px;margin-bottom:10px}
+  .qask{font-size:13px;line-height:1.55}
+  .dsvg{max-width:330px}
+  .card{padding:14px}
+  .anote{margin-bottom:6px}
+  .qbox{padding:6px 8px;min-height:80px}
+  .card h2{margin-bottom:6px}
+  .card h2.h-ans{margin-top:10px}
+  .qask{margin-top:4px}
+}
+/* iPad を横向きに使うとき（高さが足りない）は、左に問題・右に答え欄とテンキーの2列にして、
+   スクロールなしで「→／答え合わせ」まで届くようにする */
+@media (min-width:900px) and (orientation:landscape){
+  .left{width:660px}
+  #play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+  .card h2.h-ans{margin-top:0}
+  .gsvg,.dsvg{max-height:none}
+}
+</style>
+</head>
+<body>
+
+<div id="errbar"></div>
+
+<header>
+  <h1>1次関数ドリル</h1>
+  <!-- 「計算トレーニング」は出題モードの切り替え（レベル判定には影響しない） -->
+  <button class="btn btn-g" id="btn-train-mode" type="button">計算トレーニング</button>
+  <div class="hdr-spacer"></div>
+  <button class="btn btn-w" id="btn-skip" type="button">スキップ</button>
+</header>
+
+<div class="status">
+  <div class="lv" id="lv">Level 1<small>式の変形</small></div>
+  <div class="win" id="win"></div>
+  <div class="msg" id="msg"></div>
+  <button class="reset" id="btn-reset" type="button">進捗をリセット</button>
+</div>
+
+<main>
+  <div class="left">
+    <div class="card">
+
+      <div id="play">
+       <div class="pq">
+        <h2>問題</h2>
+        <div class="qbox math" id="qbox"></div>
+       </div>
+       <div class="pa">
+        <h2 class="h-ans">答えを入力</h2>
+
+        <!-- 入力欄はすべて readonly。iOS ではソフトキーボードが出ないため、
+             値はすべて下のテンキーから入れる -->
+        <div class="ansrow" id="ansrow"></div>
+        <div class="anote" id="anote"></div>
+
+        <div class="pad" id="pad">
+          <button type="button" data-k="7">7</button>
+          <button type="button" data-k="8">8</button>
+          <button type="button" data-k="9">9</button>
+          <button type="button" data-k="C" class="k-c">C</button>
+          <button type="button" data-k="4">4</button>
+          <button type="button" data-k="5">5</button>
+          <button type="button" data-k="6">6</button>
+          <button type="button" data-k="-" class="k-minus">−</button>
+          <button type="button" data-k="1">1</button>
+          <button type="button" data-k="2">2</button>
+          <button type="button" data-k="3">3</button>
+          <button type="button" data-k="F" class="k-f" id="k-f">分数</button>
+          <button type="button" data-k="0" class="k-0">0</button>
+          <button type="button" data-k="B" class="k-b">⌫</button>
+        </div>
+
+        <button class="btn-check" id="btn-check" type="button">答え合わせ</button>
+        <button class="btn-next" id="btn-next" type="button" style="display:none">次の問題へ</button>
+
+        <div class="result" id="result" style="display:none"></div>
+        <button class="sol-toggle" id="btn-sol" type="button" style="display:none">解き方を見る</button>
+        <div class="sol" id="sol"><h3>解き方</h3><div id="sol-body"></div></div>
+       </div>
+      </div>
+
+      <div class="tp" id="train-panel" style="display:none"></div>
+
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="pad-label">✍️ 計算メモ（Apple Pencil / 指）</div>
+    <div class="canvas-tools">
+      <button class="ctool undo" id="btn-undo" type="button">↩ 元に戻す</button>
+      <button class="ctool" id="btn-clear" type="button">メモを消す</button>
+    </div>
+    <canvas id="canvas"></canvas>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   自己診断：どんなエラーでも画面に出す（iPadでは devtools が無いため）
+   ============================================================ */
+(function(){
+  function show(t){
+    var b=document.getElementById('errbar');
+    if(!b) return;
+    b.style.display='block';
+    b.textContent='⚠ エラー: '+t;
+  }
+  window.addEventListener('error',function(e){
+    show((e.message||'unknown')+'  @'+(e.filename||'')+':'+(e.lineno||0));
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    show('Promise: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)));
+  });
+})();
+
+(function(){
+'use strict';
+
+/*GEN-START*/
+/* ============================================================
+   小道具（DOM に触らない部分。検証スクリプトはこの範囲だけを取り出して動かす）
+   ============================================================ */
+var rnd=function(n){return Math.floor(Math.random()*n);};
+var randInt=function(a,b){return a+rnd(b-a+1);};
+var pick=function(a){return a[rnd(a.length)];};
+/* 絶対値 1..m の 0 でない整数（符号つき） */
+var rc=function(m){var v=randInt(1,m);return v*pick([1,-1]);};
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+
+var X='<i>x</i>', Y='<i>y</i>';
+
+/* 数値の表示（負号を数学用のマイナス記号にそろえる） */
+function n(v){ return v<0 ? '−'+Math.abs(v) : ''+v; }
+function paren(v){ return v<0 ? '('+n(v)+')' : ''+v; }
+/* ASCII の式用（ar に渡す）：負の数だけ ( ) で包む */
+function P(v){ return v<0 ? '('+v+')' : ''+v; }
+/* 先頭の項： 3x / x / −x */
+function coefTerm(c,v){
+  if(c===1) return v;
+  if(c===-1) return '−'+v;
+  return (c<0?'−'+Math.abs(c):''+c)+v;
+}
+/* 2番目以降の項： " + 3y" / " − y" */
+function joinTerm(c,v){
+  var a=Math.abs(c);
+  return (c<0?' − ':' + ')+(a===1?v:a+v);
+}
+/* 式の末尾につく定数項（0 のときは何も出さない） */
+function constTail(k){ return k===0 ? '' : (k<0?' − ':' + ')+Math.abs(k); }
+function frac(a,b){ return '<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>'; }
+function lineHTML(s){ return '<div class="line">'+s+'</div>'; }
+function pt(p,q){ return '('+n(p)+', '+n(q)+')'; }
+
+/* ASCII の式（* / + - ( )）を表示用にする */
+function dispExpr(e){
+  return e.replace(/([0-9\)])-/g,'$1 − ').replace(/-/g,'−').replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ');
+}
+/* 整数の計算を1か所だけで書く。式と答えを data 属性に持たせ、検証スクリプトが別に計算し直して照合する */
+function ar(e,v){
+  return '<span class="ar" data-e="'+e+'" data-v="'+v+'">'+dispExpr(e)+' = '+n(v)+'</span>';
+}
+/* 式のうしろに ±b をつける（ASCII） */
+function addT(e,b){ return e+(b<0?'-'+(-b):'+'+b); }
+
+/* ---- 有理数（既約・分母は正） ---- */
+function R(a,b){
+  if(b===undefined) b=1;
+  if(b<0){a=-a;b=-b;}
+  var g=gcd(a,b);
+  return {n:a/g,d:b/g};
+}
+function radd(p,q){return R(p.n*q.d+q.n*p.d,p.d*q.d);}
+function rsub(p,q){return R(p.n*q.d-q.n*p.d,p.d*q.d);}
+function rmul(p,q){return R(p.n*q.n,p.d*q.d);}
+function rdiv(p,q){return R(p.n*q.d,p.d*q.n);}
+function rneg(p){return {n:-p.n,d:p.d};}
+function req(p,q){return p.n===q.n&&p.d===q.d;}
+function rhtml(r){ return r.d===1 ? n(r.n) : (r.n<0?'−':'')+frac(Math.abs(r.n),r.d); }
+function rabsHtml(r){ return r.d===1 ? ''+Math.abs(r.n) : frac(Math.abs(r.n),r.d); }
+function rparen(r){ return r.n<0 ? '('+rhtml(r)+')' : rhtml(r); }
+/* 先頭の「a x」の項（a ≠ 0） */
+function xTermR(a){
+  var s=a.n<0?'−':'';
+  if(a.d===1) return s+(Math.abs(a.n)===1?'':Math.abs(a.n))+X;
+  return s+frac(Math.abs(a.n),a.d)+X;
+}
+function constTailR(b){ return b.n===0 ? '' : (b.n<0?' − ':' + ')+rabsHtml(b); }
+function lineEq(a,b){
+  if(a.n===0) return Y+' = '+rhtml(b);
+  return Y+' = '+xTermR(a)+constTailR(b);
+}
+/* 符号を正規化した「n/d」の生の分数（約分しない）。val の符号は呼び出し側で別に付ける */
+function rawFrac(num,den){ return frac(Math.abs(num),Math.abs(den)); }
+function rawSign(num,den){ return ((num<0)!==(den<0)) ? '−' : ''; }
+function fracS(num,den){ return (num<0?'−':'')+frac(Math.abs(num),den); }
+/* 値だけを出す（検証用に式を持たせる）。「= 値」は付けない */
+function av(e,v){ return '<span class="ar" data-e="'+e+'" data-v="'+v+'">'+n(v)+'</span>'; }
+/* わり算の最後の行。約分できるときだけ「約分して」を出し、同じ行を2回出さない */
+function divEnd(v,num,den){
+  var rr=R(num,den), g=gcd(num,den);
+  if(Math.abs(den)===1) return lineHTML('<b>'+v+' = '+rhtml(rr)+'</b>');
+  if(num===0) return lineHTML('<b>'+v+' = 0</b>');
+  if(g===1) return lineHTML('<b>'+v+' = '+rawSign(num,den)+rawFrac(num,den)+'</b>');
+  return lineHTML(v+' = '+rawSign(num,den)+rawFrac(num,den))+lineHTML('約分して　<b>'+v+' = '+rhtml(rr)+'</b>');
+}
+
+/* ---- 問題・答え欄の部品 ---- */
+function wrapQ(body,ask,sm){
+  return '<div class="qwrap"><div class="qeq'+(sm?' sm':'')+'">'+body+'</div><div class="qask">'+(ask||'')+'</div></div>';
+}
+function wrapG(svg,ask){ return '<div class="qwrap"><div class="qgr">'+svg+'</div><div class="qask">'+(ask||'')+'</div></div>'; }
+function FL(h){ return {t:'l',h:h}; }
+function FF(frac,maxd){ return {t:'f',frac:!!frac,maxd:maxd||2}; }
+function formAB(frac,maxd){ return [FL(Y+' ='),FF(frac,maxd),FL(X+' +'),FF(frac,maxd)]; }
+var NOTE_AB='<i>y</i> = <i>a</i><i>x</i> + <i>b</i> の <i>a</i> と <i>b</i> を入れる（マイナスは「−」キー、分数は「分数」キー）';
+
+var W_SLOPE='<div class="warn">⚠ マス目から傾きを読むときは、<b>2点を選んで「縦の増え方 ÷ 横の増え方」</b>。横が分母。数えるのは進んだ<b>マスの数</b>で、点の数ではない。</div>';
+var W_SLOPE_D='<div class="warn">⚠ ダイヤグラムの傾きは、<b>目盛りの数字</b>を読んで「道のりの差 ÷ 時間の差」で計算する。2点の引き算は、<i>x</i> も <i>y</i> も同じ順（後 − 前）にそろえる。</div>';
+var W_ICPT='<div class="warn">⚠ <b>曲がり角（折れ線の角）や通る点の高さを、そのまま切片にしない。</b>切片は <i>x</i> = 0 のときの <i>y</i>。<i>x</i> = 0 でない点を通るときは、その点を代入して <i>b</i> を出す。</div>';
+
+/* ============================================================
+   グラフの図（SVG）
+   ============================================================ */
+/* --- マス目の座標平面 -6〜6 --- */
+var GL=-6,GH=6,GU=21,GM=20;
+function gpx(x){return +(GM+(x-GL)*GU).toFixed(2);}
+function gpy(y){return +(GM+(GH-y)*GU).toFixed(2);}
+function clipLine(a,b){            /* y = a x + b を窓 [-6,6]^2 で切り取る（a は数値） */
+  var pts=[],e=1e-9;
+  [-6,6].forEach(function(x){var y=a*x+b; if(y>=-6-e&&y<=6+e) pts.push([x,y]);});
+  [-6,6].forEach(function(y){ if(a!==0){var x=(y-b)/a; if(x>=-6-e&&x<=6+e) pts.push([x,y]);} });
+  pts.sort(function(p,q){return p[0]-q[0]||p[1]-q[1];});
+  return [pts[0],pts[pts.length-1]];
+}
+/* o: {kind:'obl'|'vert'|'hor', a:R, b:R, k:int, dots:[[x,y]], stair:{p:[x,y],q:[x,y]}} */
+function gridSVG(o){
+  var W=(GH-GL)*GU+2*GM, s='<svg class="gsvg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="座標平面のグラフ">';
+  var i, tkS='';
+  for(i=GL;i<=GH;i++){
+    s+='<line class="gl" x1="'+gpx(i)+'" y1="'+gpy(GH)+'" x2="'+gpx(i)+'" y2="'+gpy(GL)+'"/>';
+    s+='<line class="gl" x1="'+gpx(GL)+'" y1="'+gpy(i)+'" x2="'+gpx(GH)+'" y2="'+gpy(i)+'"/>';
+  }
+  s+='<line class="ax" x1="'+(gpx(GL)-6)+'" y1="'+gpy(0)+'" x2="'+(gpx(GH)+8)+'" y2="'+gpy(0)+'"/>';
+  s+='<line class="ax" x1="'+gpx(0)+'" y1="'+(gpy(GL)+6)+'" x2="'+gpx(0)+'" y2="'+(gpy(GH)-8)+'"/>';
+  for(i=GL;i<=GH;i++){
+    if(i===0) continue;
+    tkS+='<text class="tk" data-ax="x" data-v="'+i+'" x="'+gpx(i)+'" y="'+(gpy(0)+12)+'" text-anchor="middle">'+n(i)+'</text>';
+    tkS+='<text class="tk" data-ax="y" data-v="'+i+'" x="'+(gpx(0)-4)+'" y="'+(gpy(i)+3.5)+'" text-anchor="end">'+n(i)+'</text>';
+  }
+  tkS+='<text class="tk" x="'+(gpx(0)-4)+'" y="'+(gpy(0)+12)+'" text-anchor="end">O</text>';
+  s+='<text class="ln" x="'+(gpx(GH)+9)+'" y="'+(gpy(0)+4)+'">x</text>';
+  s+='<text class="ln" x="'+(gpx(0)+6)+'" y="'+(gpy(GH)-9)+'">y</text>';
+  var seg;
+  if(o.kind==='vert') seg=[[o.k,GL],[o.k,GH]];
+  else if(o.kind==='hor') seg=[[GL,o.k],[GH,o.k]];
+  else seg=clipLine(o.a.n/o.a.d,o.b.n/o.b.d);
+  s+='<line class="fn" x1="'+gpx(seg[0][0])+'" y1="'+gpy(seg[0][1])+'" x2="'+gpx(seg[1][0])+'" y2="'+gpy(seg[1][1])+'"/>';
+  if(o.stair){
+    var p=o.stair.p,q=o.stair.q,dx=q[0]-p[0],dy=q[1]-p[1];
+    s+='<polyline class="stl" points="'+gpx(p[0])+','+gpy(p[1])+' '+gpx(q[0])+','+gpy(p[1])+' '+gpx(q[0])+','+gpy(q[1])+'"/>';
+    var hy=(dy>0)?gpy(p[1])+15:gpy(p[1])-6;
+    s+='<text class="stt" x="'+((gpx(p[0])+gpx(q[0]))/2)+'" y="'+hy+'" text-anchor="middle">横 '+n(dx)+'</text>';
+    var vx,va;
+    if(gpx(q[0])+40<W){ vx=gpx(q[0])+6; va='start'; } else { vx=gpx(q[0])-6; va='end'; }
+    s+='<text class="stt" x="'+vx+'" y="'+((gpy(p[1])+gpy(q[1]))/2+4)+'" text-anchor="'+va+'">縦 '+n(dy)+'</text>';
+  }
+  (o.dots||[]).forEach(function(d){
+    s+='<circle class="dot" cx="'+gpx(d[0])+'" cy="'+gpy(d[1])+'" r="3.8"/>';
+  });
+  if(o.stair){
+    [o.stair.p,o.stair.q].forEach(function(d){
+      s+='<circle class="dot2" cx="'+gpx(d[0])+'" cy="'+gpy(d[1])+'" r="5.4"/>';
+    });
+  }
+  return s+tkS+'</svg>';
+}
+
+/* --- 時間(分)と道のり(m)のグラフ（ダイヤグラム） ---
+   o: {xmax,ymax,ystep,xt:[],yt:[],series:[{pts:[[x,y]..],name}]} */
+var DW=340,DH=300,DML=56,DMR=18,DMT=22,DMB=44;
+function diagSVG(o){
+  var pw=DW-DML-DMR, ph=DH-DMT-DMB;
+  function PX(x){return +(DML+x/o.xmax*pw).toFixed(2);}
+  function PY(y){return +(DMT+ph-y/o.ymax*ph).toFixed(2);}
+  var s='<svg class="dsvg" viewBox="0 0 '+DW+' '+DH+'" role="img" aria-label="時間と道のりのグラフ">';
+  var g,i,j,k;
+  for(g=0;g<=o.xmax;g+=10) s+='<line class="gl" x1="'+PX(g)+'" y1="'+PY(0)+'" x2="'+PX(g)+'" y2="'+PY(o.ymax)+'"/>';
+  for(g=0;g<=o.ymax;g+=o.ystep) s+='<line class="gl" x1="'+PX(0)+'" y1="'+PY(g)+'" x2="'+PX(o.xmax)+'" y2="'+PY(g)+'"/>';
+  s+='<line class="ax" x1="'+PX(0)+'" y1="'+PY(0)+'" x2="'+PX(o.xmax)+'" y2="'+PY(0)+'"/>';
+  s+='<line class="ax" x1="'+PX(0)+'" y1="'+PY(0)+'" x2="'+PX(0)+'" y2="'+PY(o.ymax)+'"/>';
+  /* 目盛りの数字は、折れ線の「角」の値だけ */
+  o.xt.forEach(function(v){
+    s+='<text class="tk" data-ax="x" data-v="'+v+'" x="'+PX(v)+'" y="'+(PY(0)+15)+'" text-anchor="middle">'+v+'</text>';
+  });
+  o.yt.forEach(function(v){
+    s+='<text class="tk" data-ax="y" data-v="'+v+'" x="'+(PX(0)-6)+'" y="'+(PY(v)+4)+'" text-anchor="end">'+v+'</text>';
+  });
+  s+='<text class="tk" x="'+(PX(0)-6)+'" y="'+(PY(0)+15)+'" text-anchor="end">O</text>';
+  s+='<text class="at" x="'+(DW-DMR)+'" y="'+(PY(0)+34)+'" text-anchor="end">時間 x（分）</text>';
+  s+='<text class="at" x="6" y="'+(DMT-8)+'">道のり y（m）</text>';
+  var seen={};
+  o.series.forEach(function(se){
+    se.pts.forEach(function(p){
+      if(p[0]>0&&o.xt.indexOf(p[0])>=0&&!seen['v'+p[0]+'_'+p[1]]){
+        seen['v'+p[0]+'_'+p[1]]=1;
+        s+='<line class="gd" x1="'+PX(p[0])+'" y1="'+PY(p[1])+'" x2="'+PX(p[0])+'" y2="'+PY(0)+'"/>';
+      }
+      if(p[1]>0&&o.yt.indexOf(p[1])>=0&&!seen['h'+p[1]+'_'+p[0]]){
+        seen['h'+p[1]+'_'+p[0]]=1;
+        s+='<line class="gd" x1="'+PX(0)+'" y1="'+PY(p[1])+'" x2="'+PX(p[0])+'" y2="'+PY(p[1])+'"/>';
+      }
+    });
+  });
+  o.series.forEach(function(se,idx){
+    var c=(o.series.length===1)?0:idx+1, pts='';
+    se.pts.forEach(function(p){ pts+=PX(p[0])+','+PY(p[1])+' '; });
+    s+='<polyline class="fn s'+c+'" data-s="'+idx+'" points="'+pts.trim()+'"/>';
+    se.pts.forEach(function(p){ s+='<circle class="dot d'+c+'" cx="'+PX(p[0])+'" cy="'+PY(p[1])+'" r="3.8"/>'; });
+    if(se.name){
+      /* 名前の札は、もう1本の線から遠ざかる向きに、線の30%の所へ置く（線や札どうしが重ならない） */
+      var other=o.series[1-idx], f=0.3;
+      function at(sr){ var p0=sr.pts[0], p1=sr.pts[sr.pts.length-1]; return [PX(p0[0]+(p1[0]-p0[0])*f), PY(p0[1]+(p1[1]-p0[1])*f)]; }
+      var me=at(se), ot=other?at(other):[me[0]+1,me[1]];
+      var dx=me[0]-ot[0], dy=me[1]-ot[1], ln=Math.sqrt(dx*dx+dy*dy)||1;
+      var lx=me[0]+dx/ln*13, ly=me[1]+dy/ln*13+4;
+      s+='<text class="sl sl'+c+'" x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle">'+se.name+'</text>';
+    }
+  });
+  return s+'</svg>';
+}
+
+/* ============================================================
+   Level 1：式の変形
+   ============================================================ */
+/* --- 1-A：ax + by = c を y = … に --- */
+function genL1a(){
+  for(var g=0;g<800;g++){
+    var a,b,c;
+    if(Math.random()<0.4){
+      var s=rc(4), bb=rc(4), k=rc(6);
+      b=bb; a=-s*bb; c=(Math.random()<0.06)?0:bb*k;
+    }else{
+      a=rc(6); b=rc(6); c=(Math.random()<0.06)?0:rc(12);
+    }
+    if(a===0||b===0||Math.abs(a)>9) continue;
+    var sl=R(-a,b), ic=R(c,b);
+    if(sl.d>5||ic.d>6) continue;
+    return {lv:1,type:'L1a',spec:{a:a,b:b,c:c},
+      html:wrapQ(coefTerm(a,X)+joinTerm(b,Y)+' = '+n(c),'次の式を '+Y+' = （'+X+' の式）の形に直しなさい。'),
+      form:formAB(true,2), note:NOTE_AB, ans:[sl,ic], say:lineEq(sl,ic),
+      steps:function(){return stepsL1a({a:a,b:b,c:c});}};
+  }
+}
+function stepsL1a(sp){
+  var a=sp.a,b=sp.b,c=sp.c,sl=R(-a,b),ic=R(c,b);
+  var st=[];
+  st.push({lb:X+' の項を右辺へ移す（移項すると符号が変わる）',
+    bd:lineHTML(coefTerm(a,X)+joinTerm(b,Y)+' = '+n(c))+lineHTML(coefTerm(b,Y)+' = '+coefTerm(-a,X)+constTail(c))});
+  var h=lineHTML('両辺を '+paren(b)+' でわる（<b>すべての項</b>をわる）');
+  var reduce=(Math.abs(b)!==1)&&((gcd(a,b)>1)||(c!==0&&gcd(c,b)>1));
+  if(reduce){
+    var rx=rawSign(-a,b)+rawFrac(-a,b)+X;
+    var rc2=(c===0)?'':((rawSign(c,b)==='−')?' − ':' + ')+rawFrac(c,b);
+    h+=lineHTML(Y+' = '+rx+rc2);
+    h+=lineHTML('約分して　<b>'+lineEq(sl,ic)+'</b>');
+  }else{
+    h+=lineHTML('<b>'+lineEq(sl,ic)+'</b>');
+  }
+  if(b<0) h+='<div class="warn">⚠ マイナスの数でわるときは、<b>x の項も数の項も</b>符号が変わる。数の項の符号を落とさない。</div>';
+  st.push({lb:'両辺を '+Y+' の係数でわって '+Y+' = の形にする',bd:h});
+  return st;
+}
+
+function genL1b(){
+  for(var g=0;g<800;g++){
+    var kind=(Math.random()<0.25)?'c':'z', a,b,c,x0;
+    if(Math.random()<0.55){
+      a=rc(8); x0=rc(9);
+      if(kind==='z'){ b=-a*x0; c=0; } else { c=rc(12); b=c-a*x0; }
+    }else{
+      a=rc(9); b=rc(20); c=(kind==='z')?0:rc(12);
+    }
+    if(a===0||b===0||Math.abs(b)>48||Math.abs(a)>9) continue;
+    var x=R(c-b,a);
+    if(x.n===0||x.d>9) continue;
+    if(kind==='z'&&Math.abs(a)===1) continue;
+    return {lv:1,type:'L1b',spec:{a:a,b:b,c:c,kind:kind},
+      html:wrapQ(coefTerm(a,X)+constTail(b)+' = '+n(c),'次の方程式を解きなさい。'),
+      form:[FL(X+' ='),FF(true,2)], ans:[x], say:X+' = '+rhtml(x),
+      hint:function(ps){ return (ps[0].st==='ok'&&req(ps[0].v,rneg(x)))?'<br>符号が逆です。移項するとき、符号が変わるのを忘れない。':''; },
+      steps:function(){return stepsL1b({a:a,b:b,c:c});}};
+  }
+}
+function stepsL1b(sp){
+  var a=sp.a,b=sp.b,c=sp.c,rhs=c-b,st=[];
+  var h1=lineHTML(coefTerm(a,X)+constTail(b)+' = '+n(c));
+  if(c===0) h1+=lineHTML(coefTerm(a,X)+' = '+n(-b));
+  else h1+=lineHTML(coefTerm(a,X)+' = '+n(c)+(b<0?' + ':' − ')+Math.abs(b))+lineHTML(coefTerm(a,X)+' = '+ar(addT(String(c),-b),rhs));
+  st.push({lb:'数の項を右辺へ移す（移項すると符号が変わる）',bd:h1});
+  var h=(Math.abs(a)===1?'':lineHTML('両辺を '+paren(a)+' でわる'))+divEnd(X,rhs,a);
+  if(a<0) h+='<div class="warn">⚠ マイナスの数でわるときは符号が変わる。</div>';
+  if(rhs<0) h+='<div class="warn">⚠ 移項した結果のマイナス（'+n(rhs)+'）を、わり算のあとで落とさない。</div>';
+  st.push({lb:X+' の係数でわる',bd:h});
+  return st;
+}
+
+/* ============================================================
+   Level 2：代入と変域
+   ============================================================ */
+/* 傾きの候補：整数 70%、分数 30%（分母 2, 3）。x の値は分母の倍数にして答えを整数にする */
+function pickSlope(fracOK){
+  if(fracOK&&Math.random()<0.3){
+    var q=pick([2,3]), p=pick([1,2,3,4,5]);
+    if(gcd(p,q)!==1) return pickSlope(fracOK);
+    return R(p*pick([1,-1]),q);
+  }
+  return R(rc(6),1);
+}
+function genL2a(){
+  for(var g=0;g<800;g++){
+    var a=pickSlope(true), b=rc(12), x0;
+    x0=(Math.random()<0.8)?-randInt(1,6):randInt(1,6);
+    if(a.d>1){ x0=a.d*((Math.random()<0.7)?-randInt(1,3):randInt(1,3)); }
+    var yv=rmul(a,R(x0,1)); yv=radd(yv,R(b,1));
+    if(yv.d!==1||Math.abs(yv.n)>30) continue;
+    return {lv:2,type:'L2a',spec:{a:a,b:b,x0:x0,y:yv.n},
+      html:wrapQ(lineEq(a,R(b,1)),X+' = '+n(x0)+' のとき、'+Y+' の値を求めなさい。'),
+      form:[FL(Y+' ='),FF(false,3)], ans:[yv], say:Y+' = '+n(yv.n),
+      hint:function(ps){ return (ps[0].st==='ok'&&req(ps[0].v,rneg(yv)))?'<br>符号が逆です。マイナスの数の計算を見直そう。':''; },
+      steps:function(){return stepsL2a({a:a,b:b,x0:x0,y:yv.n});}};
+  }
+}
+function stepsL2a(sp){
+  var a=sp.a,b=sp.b,x0=sp.x0,y=sp.y,st=[];
+  var prod=rmul(a,R(x0,1));
+  st.push({lb:'式の '+X+' に '+n(x0)+' を代入する（マイナスの数は ( ) をつける）',
+    bd:lineHTML(Y+' = '+rparen(a)+' × '+paren(x0)+constTail(b))});
+  var h='';
+  if(a.d===1){
+    h+=lineHTML(ar(a.n+'*'+P(x0),prod.n));
+  }else{
+    h+=lineHTML(rparen(a)+' × '+paren(x0)+' = '+n(prod.n)+'　（'+n(x0)+' を '+a.d+' でわってから '+n(a.n)+' 倍）');
+  }
+  h+=lineHTML(Y+' = '+ar(addT(String(prod.n),b),y));
+  if(x0<0) h+='<div class="warn">⚠ マイナスの数を代入するときは ( ) をつける。<b>（−）×（−）は＋</b>になる。</div>';
+  st.push({lb:'計算する',bd:h});
+  return st;
+}
+
+function genL2b(){
+  for(var g=0;g<1000;g++){
+    var a=pickSlope(true), b=rc(9), d=a.d, p,q;
+    if(Math.random()<0.6&&a.n>0) a=rneg(a);
+    p=d*randInt(-6,2); q=p+d*randInt(2,8);
+    if(d>1){ p=d*randInt(-3,1); q=p+d*randInt(2,4); }
+    if(q>9||p<-9||p===q) continue;
+    var y1=radd(rmul(a,R(p,1)),R(b,1)), y2=radd(rmul(a,R(q,1)),R(b,1));
+    if(y1.d!==1||y2.d!==1||Math.abs(y1.n)>30||Math.abs(y2.n)>30) continue;
+    var lo=Math.min(y1.n,y2.n), hi=Math.max(y1.n,y2.n);
+    var sp={a:a,b:b,p:p,q:q,y1:y1.n,y2:y2.n,lo:lo,hi:hi};
+    return {lv:2,type:'L2b',spec:sp,
+      html:wrapQ(lineEq(a,R(b,1)),X+' の変域が <b>'+n(p)+' ≦ '+X+' ≦ '+n(q)+'</b> のとき、'+Y+' の変域を求めなさい。'),
+      form:[FF(false,3),FL('≦ '+Y+' ≦'),FF(false,3)], ans:[R(lo),R(hi)],
+      say:n(lo)+' ≦ '+Y+' ≦ '+n(hi),
+      hint:function(ps){
+        if(ps[0].st==='ok'&&ps[1].st==='ok'&&lo!==hi&&req(ps[0].v,R(hi))&&req(ps[1].v,R(lo)))
+          return '<br>大小が逆です。<b>小さい方を左</b>に書こう。';
+        return '';
+      },
+      steps:function(){return stepsL2b(sp);}};
+  }
+}
+function stepsL2b(sp){
+  var a=sp.a,b=sp.b,st=[];
+  var h='';
+  [[sp.p,sp.y1],[sp.q,sp.y2]].forEach(function(t){
+    var prod=rmul(a,R(t[0],1));
+    h+=lineHTML(X+' = '+n(t[0])+' のとき　'+Y+' = '+rparen(a)+' × '+paren(t[0])+constTail(b));
+    if(a.d===1) h+=lineHTML(ar(a.n+'*'+P(t[0]),prod.n));
+    else h+=lineHTML(rparen(a)+' × '+paren(t[0])+' = '+n(prod.n));
+    h+=lineHTML(Y+' = '+ar(addT(String(prod.n),b),t[1]));
+  });
+  st.push({lb:'変域の両はし（'+n(sp.p)+' と '+n(sp.q)+'）を式に代入して '+Y+' を出す',bd:h});
+  var neg=a.n<0;
+  var h2=lineHTML(neg?'傾きがマイナス → '+X+' が大きいほど '+Y+' は小さくなる':'傾きがプラス → '+X+' が大きいほど '+Y+' も大きくなる');
+  h2+=lineHTML(X+' = '+n(sp.p)+' のとき '+Y+' = '+n(sp.y1)+'、'+X+' = '+n(sp.q)+' のとき '+Y+' = '+n(sp.y2));
+  h2+=lineHTML('<b>'+n(sp.lo)+' ≦ '+Y+' ≦ '+n(sp.hi)+'</b>');
+  if(neg) h2+='<div class="warn">⚠ 傾きがマイナスのときは、<b>大小が入れかわる</b>。出てきた順に並べず、小さい方を左に書く。</div>';
+  st.push({lb:'大小を見て小さい方を左に書く',bd:h2});
+  return st;
+}
+
+/* ============================================================
+   Level 3：グラフを読む
+   ============================================================ */
+var SLOPES=[[1,1],[-1,1],[2,1],[-2,1],[3,1],[-3,1],[1,2],[-1,2],[1,3],[-1,3],[2,3],[-2,3],[3,2],[-3,2],
+            [3,4],[-3,4],[1,4],[-1,4],[4,3],[-4,3],[1,3],[-1,3],[2,3],[-2,3],[1,2],[-1,2]];
+function latticePts(a,b){          /* 直線が通る、窓の中のマス目の交点（b は整数） */
+  var pts=[];
+  for(var x=-6;x<=6;x++){
+    var num=a.n*x+b*a.d;
+    if(num%a.d===0){ var y=num/a.d; if(y>=-6&&y<=6) pts.push([x,y]); }
+  }
+  return pts;
+}
+function slopeLines(dy,dx){
+  return lineHTML('傾き = 縦の増え方 ÷ 横の増え方')+lineHTML('= '+n(dy)+' ÷ '+n(dx))+divEnd('傾き',dy,dx);
+}
+function genL3a(){
+  for(var g=0;g<1000;g++){
+    var sl=pick(SLOPES), a=R(sl[0],sl[1]), b=(Math.random()<0.1)?0:rc(5);
+    var pts=latticePts(a,b);
+    if(pts.length<3) continue;
+    var P1=pts[0], P2=pts[pts.length-1], bb=R(b,1);
+    var svg=gridSVG({kind:'obl',a:a,b:bb,dots:pts});
+    var sp={a:a,b:b,P1:P1,P2:P2,pts:pts};
+    return {lv:3,type:'L3a',spec:sp,
+      html:wrapG(svg,'グラフの直線の式を求めなさい。（●はマス目の交点）'),
+      form:formAB(true,2), note:NOTE_AB, ans:[a,bb], say:lineEq(a,bb),
+      hint:function(ps){
+        if(ps[0].st==='ok'&&a.n!==0&&req(ps[0].v,rdiv(R(1),a))&&Math.abs(a.n)!==a.d)
+          return '<br>傾きが逆（横÷縦）になっていませんか。<b>縦 ÷ 横</b>です。';
+        return '';
+      },
+      steps:function(){return stepsL3a(sp);}};
+  }
+}
+function stepsL3a(sp){
+  var a=sp.a,b=sp.b,P1=sp.P1,P2=sp.P2,dx=P2[0]-P1[0],dy=P2[1]-P1[1],st=[];
+  var svg=gridSVG({kind:'obl',a:a,b:R(b,1),dots:sp.pts,stair:{p:P1,q:P2}});
+  st.push({lb:'グラフが通るマス目の交点（●）を2つ選ぶ（なるべく遠い2点）',
+    bd:'<div class="qgr">'+svg+'</div>'+lineHTML('P '+pt(P1[0],P1[1])+'　Q '+pt(P2[0],P2[1]))});
+  var h=lineHTML('P から Q まで、横に '+n(dx)+' 進むと、縦に '+n(dy)+' 変わる')+slopeLines(dy,dx)+W_SLOPE;
+  st.push({lb:'傾きを求める',bd:h});
+  st.push({lb:'切片を読む',
+    bd:lineHTML('直線が <i>y</i> 軸と交わる点は (0, '+n(b)+')')+lineHTML('切片 <i>b</i> = '+n(b))+W_ICPT});
+  st.push({lb:'式にする',bd:lineHTML('<b>'+lineEq(a,R(b,1))+'</b>')});
+  return st;
+}
+
+function genL3b(){
+  var vert=(Math.random()<0.5), k=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  var dot=vert?[k,0]:[0,k];
+  var svg=gridSVG({kind:vert?'vert':'hor',k:k,dots:[dot]});
+  return {lv:3,type:'L3b',spec:{vert:vert,k:k},alt:true,
+    html:wrapG(svg,'グラフの直線の式を求めなさい。<b>あてはまる方</b>（'+X+' = ○ か '+Y+' = ○）だけ入力しよう。'),
+    form:[FL(X+' ='),FF(false,2),FL('　'+Y+' ='),FF(false,2)],
+    ans:vert?[R(k),null]:[null,R(k)], say:(vert?X:Y)+' = '+n(k),
+    hint:function(ps){
+      var wrongVar=vert?(ps[1].st!=='empty'):(ps[0].st!=='empty');
+      return wrongVar?'<br>'+Y+' 軸に平行（縦）の線は '+X+' = ○、'+X+' 軸に平行（横）の線は '+Y+' = ○ の形。':'';
+    },
+    steps:function(){
+      var st=[];
+      if(vert){
+        st.push({lb:'線の向きを見る',bd:lineHTML('縦の線（<i>y</i> 軸に平行）。')+lineHTML('どの点も '+X+' の値が同じ → '+X+' 軸と '+n(k)+' で交わる')+lineHTML('<b>'+X+' = '+n(k)+'</b>')+
+          '<div class="warn">⚠ <i>y</i> 軸に平行な線は、<i>y</i> の値がどんどん変わっても <i>x</i> は同じ。<b>'+X+' = ○</b> の形で、<i>y</i> = ○ ではない。</div>'});
+      }else{
+        st.push({lb:'線の向きを見る',bd:lineHTML('横の線（<i>x</i> 軸に平行）。')+lineHTML('どの点も '+Y+' の値が同じ → '+Y+' 軸と '+n(k)+' で交わる')+lineHTML('<b>'+Y+' = '+n(k)+'</b>')+
+          '<div class="warn">⚠ <i>x</i> 軸に平行な線は、<i>x</i> がどんどん変わっても <i>y</i> は同じ。<b>'+Y+' = ○</b> の形で、<i>x</i> = ○ ではない。</div>'});
+      }
+      st.push({lb:'斜めの線のときの注意（毎回確認）',bd:W_SLOPE+W_ICPT});
+      return st;
+    }};
+}
+
+/* ============================================================
+   Level 4：式を作る
+   ============================================================ */
+function pickA4(){ return pick([R(1),R(2),R(3),R(4),R(5),R(-1),R(-2),R(-3),R(-4),R(-5),R(1,2),R(-1,2),R(1,3),R(-1,3),R(2,3),R(-2,3),R(3,2),R(-3,2)]); }
+/* 点 (p,q) を通り傾き a のときの b を、代入の形で見せる */
+function bLines(a,p,q,b){
+  var prod=rmul(a,R(p,1));
+  return lineHTML(n(q)+' = '+rparen(a)+' × '+paren(p)+' + <i>b</i>')+
+         lineHTML(n(q)+' = '+rhtml(prod)+' + <i>b</i>')+
+         lineHTML('<i>b</i> = '+n(q)+' − '+rparen(prod)+' = '+rhtml(b));
+}
+function genL4(){
+  var t=Math.random();
+  var kind=(t<0.3)?'a':(t<0.6)?'p':(t<0.75)?'v':'par';
+  for(var g=0;g<2000;g++){
+    var a=pickA4(), b=rc(9), p,q,p2,q2,sp,html,ask,a0=null;
+    if(kind==='a'){
+      p=a.d*rc(Math.max(1,Math.floor(6/a.d))); q=a.n*p/a.d+b;
+      if(Math.abs(q)>15) continue;
+      html=wrapQ('傾き '+rhtml(a)+'、点 '+pt(p,q)+' を通る','この条件をみたす直線の式を求めなさい。',true);
+    }else if(kind==='par'){
+      a0=a; var b0=rc(9); if(b0===b) continue;
+      p=a.d*rc(Math.max(1,Math.floor(6/a.d))); q=a.n*p/a.d+b;
+      if(Math.abs(q)>15) continue;
+      html=wrapQ('直線 '+lineEq(a,R(b0,1))+' に平行で、点 '+pt(p,q)+' を通る','この直線の式を求めなさい。',true);
+    }else{
+      p=a.d*randInt(-4,1); p2=p+a.d*randInt(1,Math.max(1,Math.floor(6/a.d)));
+      if(p2>6||p===p2) continue;
+      q=a.n*p/a.d+b; q2=a.n*p2/a.d+b;
+      if(Math.abs(q)>15||Math.abs(q2)>15) continue;
+      if(kind==='p') html=wrapQ('2点 '+pt(p,q)+'、'+pt(p2,q2)+' を通る','この直線の式を求めなさい。',true);
+      else html=wrapQ(X+' = '+n(p)+' のとき '+Y+' = '+n(q)+'、'+X+' = '+n(p2)+' のとき '+Y+' = '+n(q2)+'<br>となる1次関数','この1次関数の式を求めなさい。',true);
+    }
+    var bb=R(b,1);
+    var sp4={kind:kind,a:a,b:b,p:p,q:q,p2:p2,q2:q2};
+    return {lv:4,type:'L4'+kind,spec:sp4,html:html,
+      form:formAB(true,2), note:NOTE_AB, ans:[a,bb], say:lineEq(a,bb),
+      hint:function(ps){
+        if((kind==='p'||kind==='v')&&ps[0].st==='ok'&&a.n!==0&&req(ps[0].v,rdiv(R(1),a))&&Math.abs(a.n)!==a.d)
+          return '<br>傾きが逆（横÷縦）になっていませんか。<b>縦 ÷ 横</b>です。';
+        return '';
+      },
+      steps:function(){return stepsL4(sp4);}};
+  }
+}
+function stepsL4(sp){
+  var a=sp.a,b=R(sp.b,1),st=[];
+  var LETTERS=Y+' = <i>a</i>'+X+' + <i>b</i>';
+  if(sp.kind==='a'){
+    st.push({lb:'求める式を '+LETTERS+' とおく',bd:lineHTML('傾き <i>a</i> = '+rhtml(a)+'（そのまま使える）')});
+  }else if(sp.kind==='par'){
+    st.push({lb:'平行な直線は、傾きが等しい',bd:lineHTML('傾き <i>a</i> = '+rhtml(a))+lineHTML('求める式を '+LETTERS+' とおく')});
+  }else{
+    var dy=sp.q2-sp.q, dx=sp.p2-sp.p;
+    var h=lineHTML('傾き = 縦の増え方 ÷ 横の増え方')+
+          lineHTML('= ('+n(sp.q2)+' − '+paren(sp.q)+') ÷ ('+n(sp.p2)+' − '+paren(sp.p)+')')+
+          lineHTML('= '+av(String(sp.q2)+'-'+P(sp.q),dy)+' ÷ '+av(String(sp.p2)+'-'+P(sp.p),dx))+
+          divEnd('傾き',dy,dx);
+    h+='<div class="warn">⚠ 2点の引き算は、<b>x も y も同じ順</b>（後の点 − 前の点）でそろえる。</div>';
+    st.push({lb:'傾きを求める',bd:h});
+    st.push({lb:'求める式を '+LETTERS+' とおく',bd:lineHTML('傾き <i>a</i> = '+rhtml(a)+'。どちらかの点を代入して <i>b</i> を出す')});
+  }
+  st.push({lb:'点 '+pt(sp.p,sp.q)+' を代入して <i>b</i> を出す',bd:bLines(a,sp.p,sp.q,b)});
+  var h3=lineHTML('<b>'+lineEq(a,b)+'</b>');
+  if(sp.kind==='p'||sp.kind==='v'){
+    var chk=radd(rmul(a,R(sp.p2,1)),b);
+    h3+=lineHTML('確かめ：'+X+' = '+n(sp.p2)+' を代入 → '+Y+' = '+rhtml(chk)+'　（'+n(sp.q2)+' と同じ ✓）');
+  }
+  st.push({lb:'式にする',bd:h3});
+  return st;
+}
+
+/* ============================================================
+   Level 5：折れ線グラフ（ダイヤグラム）と交点
+   ============================================================ */
+function genL5a(){
+  for(var g=0;g<4000;g++){
+    var shape=pick(['grg','grg','grr','g2']);
+    var T1=pick([20,30,40,50,60]), rest=pick([20,20,30]), dur=pick([20,30,40,50]);
+    var D1=pick([1000,1500,2000,2500,3000,3500,4000,4500,5000]);
+    var v=pick([50,60,70,80,90,100]);          /* 徒歩：分速 50〜100 m */
+    var pts, seg, T2, T3, D2;
+    if(shape==='grg'||shape==='grr'){
+      T2=T1+rest; T3=T2+dur;
+      D2=(shape==='grg')?D1+v*dur:D1-v*dur;
+      if(D2<0) continue;
+      pts=[[0,0],[T1,D1],[T2,D1],[T3,D2]];
+      seg=pick([2,2,2,2,2,1,0]);
+    }else{
+      T2=T1+dur; D2=D1+pick([1,-1])*v*dur;
+      if(D2<0) continue;
+      pts=[[0,0],[T1,D1],[T2,D2]];
+      seg=1;
+    }
+    if(pts[1][1]/pts[1][0]<40||pts[1][1]/pts[1][0]>120) continue;   /* 最初の区間も徒歩の速さ */
+    var s0=pts[seg], s1=pts[seg+1], dT=s1[0]-s0[0], dD=s1[1]-s0[1];
+    if(dD%dT!==0) continue;
+    var a=dD/dT, b=s0[1]-a*s0[0];
+    if(Math.abs(b)>9000||Math.abs(a)>120) continue;
+    if(seg===0&&a===0) continue;
+    var maxD=Math.max.apply(null,pts.map(function(p){return p[1];}));
+    var ymax=(Math.floor(maxD/1000)+1)*1000;
+    var xmax=Math.ceil((pts[pts.length-1][0]+5)/10)*10;
+    if(ymax>10000||xmax>130) continue;
+    var xt=[],yt=[];
+    pts.forEach(function(p){ if(p[0]>0&&xt.indexOf(p[0])<0) xt.push(p[0]); if(p[1]>0&&yt.indexOf(p[1])<0) yt.push(p[1]); });
+    xt.sort(function(p,q){return p-q;}); yt.sort(function(p,q){return p-q;});
+    var ph=DH-DMT-DMB, pw=DW-DML-DMR, ok=true, i;
+    for(i=1;i<xt.length;i++) if((xt[i]-xt[i-1])/xmax*pw<26) ok=false;
+    for(i=1;i<yt.length;i++) if((yt[i]-yt[i-1])/ymax*ph<14) ok=false;
+    if(yt.length&&yt[0]/ymax*ph<14) ok=false;
+    if(!ok) continue;
+    var svg=diagSVG({xmax:xmax,ymax:ymax,ystep:1000,xt:xt,yt:yt,series:[{pts:pts}]});
+    var sp={pts:pts,seg:seg,a:a,b:b};
+    var cornerH=s0[1];
+    return {lv:5,type:'L5a',spec:sp,
+      html:wrapG(svg,'ある人が家を出発して '+X+' 分後に、家から '+Y+' m のところにいる。グラフはその関係を表している。<br>'+X+' の変域が <b>'+s0[0]+' ≦ '+X+' ≦ '+s1[0]+'</b> のとき、'+Y+' を '+X+' の式で表しなさい。'),
+      form:formAB(false,4), note:NOTE_AB, ans:[R(a),R(b)], say:lineEq(R(a),R(b)),
+      hint:function(ps){
+        if(ps[1].st==='ok'&&b!==cornerH&&req(ps[1].v,R(cornerH)))
+          return '<br>b に <b>曲がり角の高さ '+cornerH+'</b> を入れていませんか。b は x = 0 のときの y。点 '+pt(s0[0],s0[1])+' を代入して出そう。';
+        return '';
+      },
+      steps:function(){return stepsL5a(sp);}};
+  }
+}
+function stepsL5a(sp){
+  var s0=sp.pts[sp.seg], s1=sp.pts[sp.seg+1], a=sp.a, b=sp.b, st=[];
+  var dD=s1[1]-s0[1], dT=s1[0]-s0[0];
+  st.push({lb:'この区間のはしの2点を、目盛りの数字から読む',
+    bd:lineHTML('通る点　'+pt(s0[0],s0[1])+'　と　'+pt(s1[0],s1[1]))});
+  if(a===0){
+    st.push({lb:'横に平らな区間',
+      bd:lineHTML('道のり '+Y+' が '+s0[1]+' のまま変わらない → 傾き <i>a</i> = 0')+
+         lineHTML('<b>'+Y+' = '+s0[1]+'</b>（一定）')+
+         '<div class="warn">⚠ 平らな区間は傾き 0 だから、<i>b</i> はその高さ '+s0[1]+' になる。ほかの区間では、曲がり角の高さをそのまま <i>b</i> にしない。</div>'+W_SLOPE_D});
+    return st;
+  }
+  var h=lineHTML('傾き <i>a</i> = 道のりの差 ÷ 時間の差')+
+        lineHTML('= ('+n(s1[1])+' − '+paren(s0[1])+') ÷ ('+n(s1[0])+' − '+paren(s0[0])+')')+
+        lineHTML('= '+ar(String(dD)+'/'+dT,a))+W_SLOPE_D;
+  st.push({lb:'傾きを求める',bd:h});
+  var prod=a*s0[0];
+  var h2=lineHTML('式を '+Y+' = <i>a</i>'+X+' + <i>b</i> とおく。<i>a</i> = '+n(a)+'、点 '+pt(s0[0],s0[1])+' を通るので代入する');
+  h2+=lineHTML(n(s0[1])+' = '+paren(a)+' × '+s0[0]+' + <i>b</i>');
+  h2+=lineHTML(ar(a+'*'+s0[0],prod)+'　より　'+n(s0[1])+' = '+n(prod)+' + <i>b</i>');
+  h2+=lineHTML('<i>b</i> = '+ar(String(s0[1])+'-'+P(prod),b));
+  h2+='<div class="warn">⚠ 曲がり角の高さ <b>'+s0[1]+'</b> は、そのまま切片 <i>b</i> にならない。切片は <i>x</i> = 0 のときの <i>y</i>。点を代入して <i>b</i> を出す。</div>';
+  st.push({lb:'点を代入して切片 <i>b</i> を出す',bd:h2});
+  st.push({lb:'式にする（変域つき）',bd:lineHTML('<b>'+lineEq(R(a),R(b))+'</b>　（'+s0[0]+' ≦ '+X+' ≦ '+s1[0]+'）')});
+  return st;
+}
+
+var L5B=null;
+var WALK=[50,60,70,80,90,100], BIKE=[150,180,200,240,250,300];   /* 徒歩 分速50〜100m／自転車 分速150〜300m */
+function buildL5B(){
+  var out=[], Ds=[], d, pw=DW-DML-DMR;
+  for(d=1500;d<=9000;d+=100) Ds.push(d);
+  function sepOK(xs,xmax){
+    xs=xs.slice().sort(function(p,q){return p-q;});
+    for(var i=1;i<xs.length;i++) if((xs[i]-xs[i-1])/xmax*pw<26) return false;
+    return true;
+  }
+  function timeOK(T){ return T>=10&&T<=120&&T%5===0; }
+  var ALL=WALK.concat(BIKE);
+  Ds.forEach(function(D){
+    ALL.forEach(function(vA){
+      if(D%vA) return;
+      var Ta=D/vA; if(!timeOK(Ta)) return;
+      ALL.forEach(function(vB){
+        if(BIKE.indexOf(vA)>=0&&BIKE.indexOf(vB)>=0) return;     /* 自転車どうしは出さない */
+        if(D%vB) return;
+        var Tb=D/vB; if(!timeOK(Tb)||Math.abs(Ta-Tb)<10) return;
+        var S=vA+vB; if(D%S) return;
+        var xi=D/S; if(xi<5) return;
+        var xmax=Math.ceil((Math.max(Ta,Tb)+5)/10)*10;
+        if(xmax>130||!sepOK([Ta,Tb],xmax)) return;
+        out.push({k:'meet',D:D,Ta:Ta,Tb:Tb,vA:vA,vB:vB,xi:xi,yi:vA*xi,t0:0});
+      });
+    });
+    WALK.forEach(function(vA){
+      if(D%vA) return;
+      var Ta=D/vA; if(!timeOK(Ta)) return;
+      BIKE.forEach(function(vB){
+        [10,20,30].forEach(function(t0){
+          if(D%vB) return;
+          var dB=D/vB, Tb=t0+dB; if(dB<5||dB%5) return;
+          var num=vB*t0, den=vB-vA; if(num%den) return;
+          var xi=num/den;
+          if(xi>=Ta||xi<=t0||xi>=Tb) return;
+          var xmax=Math.ceil((Math.max(Ta,Tb)+5)/10)*10;
+          if(xmax>130||!sepOK([t0,Ta,Tb],xmax)) return;
+          out.push({k:'chase',D:D,Ta:Ta,Tb:Tb,vA:vA,vB:vB,xi:xi,yi:vA*xi,t0:t0});
+        });
+      });
+    });
+  });
+  return out;
+}
+function genL5b(){
+  if(!L5B) L5B=buildL5B();
+  var want=(Math.random()<0.5)?'meet':'chase';
+  var c=pick(L5B.filter(function(e){return e.k===want;}));
+  var xmax=Math.ceil((Math.max(c.Ta,c.Tb)+5)/10)*10, ymax=(Math.floor(c.D/1000)+1)*1000;
+  var A=[[0,0],[c.Ta,c.D]];
+  var B=(c.k==='meet')?[[0,c.D],[c.Tb,0]]:[[c.t0,0],[c.Tb,c.D]];
+  var xt=(c.k==='meet')?[c.Ta,c.Tb]:[c.t0,c.Ta,c.Tb];
+  xt.sort(function(p,q){return p-q;});
+  var svg=diagSVG({xmax:xmax,ymax:ymax,ystep:1000,xt:xt,yt:[c.D],series:[{pts:A,name:'A'},{pts:B,name:'B'}]});
+  var wA=(c.vA>100)?'自転車で':'歩いて', wB=(c.vB>100)?'自転車で':'歩いて';
+  var ask=(c.k==='meet')
+    ?'A さんは家から駅へ'+wA+'、B さんは駅から家へ'+wB+'、同じ道を同時に出発した。グラフは、出発してから '+X+' 分後の家からの道のり '+Y+' m を表している。<br>2人がすれちがうのは、出発してから何分後で、家から何 m の地点ですか。'
+    :'A さんが家を'+wA+'出発した '+c.t0+' 分後に、B さんが同じ道を'+wB+'追いかけて出発した。グラフは、A さんが出発してから '+X+' 分後の家からの道のり '+Y+' m を表している。<br>B さんが A さんに追いつくのは、A さんが出発してから何分後で、家から何 m の地点ですか。';
+  return {lv:5,type:'L5b'+(c.k==='meet'?'m':'c'),spec:{c:c,A:A,B:B},
+    html:wrapG(svg,ask),
+    form:[FL(X+' ='),FF(false,4),FL('<small>分後</small>　'+Y+' ='),FF(false,4),FL('<small>m</small>')],
+    ans:[R(c.xi),R(c.yi)], say:X+' = '+c.xi+'（分後）、'+Y+' = '+c.yi+'（m）',
+    steps:function(){return stepsL5b(c);}};
+}
+function stepsL5b(c){
+  var st=[], vA=c.vA, vB=c.vB, xi=c.xi;
+  st.push({lb:'A の式を求める',
+    bd:lineHTML('原点 (0, 0) と '+pt(c.Ta,c.D)+' を通る')+
+       lineHTML('傾き = 道のり ÷ 時間 = '+ar(c.D+'/'+c.Ta,vA))+
+       lineHTML('<b>A：'+Y+' = '+vA+X+'</b>')+W_SLOPE_D});
+  var hB, eqB;
+  if(c.k==='meet'){
+    hB=lineHTML(pt(0,c.D)+' と '+pt(c.Tb,0)+' を通る')+
+       lineHTML('傾き = (0 − '+c.D+') ÷ ('+c.Tb+' − 0) = '+ar(-c.D+'/'+c.Tb,-vB))+
+       lineHTML(X+' = 0 のとき '+Y+' = '+c.D+' だから 切片は '+c.D)+
+       lineHTML('<b>B：'+Y+' = '+n(-vB)+X+' + '+c.D+'</b>');
+    eqB={a:-vB,b:c.D};
+  }else{
+    var bb=-vB*c.t0;
+    hB=lineHTML(pt(c.t0,0)+' と '+pt(c.Tb,c.D)+' を通る')+
+       lineHTML('傾き = ('+c.D+' − 0) ÷ ('+c.Tb+' − '+c.t0+') = '+ar(c.D+'/'+(c.Tb-c.t0),vB))+
+       lineHTML('点 '+pt(c.t0,0)+' を代入：0 = '+vB+' × '+c.t0+' + <i>b</i>')+
+       lineHTML('<i>b</i> = '+ar('0-'+vB+'*'+c.t0,bb))+
+       lineHTML('<b>B：'+Y+' = '+vB+X+' − '+Math.abs(bb)+'</b>')+
+       '<div class="warn">⚠ B は <i>x</i> = '+c.t0+' で出発している。出発点の高さ 0 をそのまま切片にしない。<b>点を代入して <i>b</i> を出す</b>。</div>';
+    eqB={a:vB,b:bb};
+  }
+  st.push({lb:'B の式を求める',bd:hB});
+  var h3;
+  if(c.k==='meet'){
+    var S=vA+vB;
+    h3=lineHTML(vA+X+' = '+n(-vB)+X+' + '+c.D)+
+       lineHTML(vA+X+' + '+vB+X+' = '+c.D)+
+       lineHTML(ar(vA+'+'+vB,S)+' より　'+S+X+' = '+c.D)+
+       lineHTML(X+' = '+ar(c.D+'/'+S,xi))+
+       lineHTML('<b>'+X+' = '+xi+'</b>');
+  }else{
+    var d2=vB-vA, r2=vB*c.t0;
+    h3=lineHTML(vA+X+' = '+vB+X+' − '+r2)+
+       lineHTML(r2+' = '+vB+X+' − '+vA+X)+
+       lineHTML(ar(vB+'-'+vA,d2)+' より　'+d2+X+' = '+r2)+
+       lineHTML(X+' = '+ar(r2+'/'+d2,xi))+
+       lineHTML('<b>'+X+' = '+xi+'</b>');
+  }
+  st.push({lb:'2つの式を連立させて交点を求める（'+Y+' が等しい）',bd:h3});
+  st.push({lb:Y+' を求める',bd:lineHTML(Y+' = '+ar(vA+'*'+xi,c.yi))+
+     lineHTML('確かめ：B の式 → '+ar(addT(eqB.a+'*'+xi,eqB.b),c.yi)+' ✓')+
+     lineHTML('<b>出発してから '+xi+' 分後、家から '+c.yi+' m の地点</b>')+W_SLOPE_D+W_ICPT});
+  return st;
+}
+
+/* ============================================================
+   計算トレーニング（1問が暗算〜数秒の計算だけ）
+   ============================================================ */
+function tq(body,ask,sm){ return wrapQ(body,ask,sm); }
+/* ① 正負の数の四則 */
+function genT1(){
+  for(var g=0;g<400;g++){
+    var A=rc(9),B=rc(9),C=rc(9),e,t=rnd(7);
+    if(t===0) e=A+'*'+P(B)+(C<0?'-'+(-C):'+'+C);
+    else if(t===1) e=A+'-'+P(B);
+    else if(t===2){ B=rc(6); e=P(A*B)+'/'+P(B); }
+    else if(t===3) e=A+'+'+P(B)+'*'+P(C);
+    else if(t===4) e=P(A)+'*'+P(B);
+    else if(t===5) e=A+(B<0?'-'+(-B):'+'+B)+(C<0?'-'+(-C):'+'+C);
+    else e=P(A)+'*'+P(B)+'-'+P(C);
+    var v=Function('return '+e)();
+    if(!isFinite(v)||v!==Math.round(v)||Math.abs(v)>60) continue;
+    return {lv:0,type:'T1',spec:{e:e,v:v},
+      html:tq(dispExpr(e)+' = ?','計算しなさい。'),
+      form:[FL('答え'),FF(false,3)], ans:[R(v)], say:n(v),
+      steps:function(){return [{lb:'計算（かけ算・わり算を先に）',bd:lineHTML(ar(e,v))+'<div class="warn">⚠ <b>（−）×（−）は＋、（−）×（＋）は−</b>。ひき算でマイナスをひくときは＋にかわる。</div>'}];}};
+  }
+}
+/* ② 代入 */
+function genT2(){
+  var p=genL2a(); p.lv=0; p.type='T2'; return p;
+}
+/* ③ 1行の変形 */
+function genT3(){
+  var t=rnd(3);
+  for(var g=0;g<400;g++){
+    if(t===0){
+      var b=pick([2,3,4,5,-2,-3,-4]), A=rc(9), C=rc(12);
+      var sl=R(A,b), ic=R(C,b);
+      if(sl.d>5||ic.d>5) continue;
+      if(Math.random()<0.6){ if(sl.d>1||ic.d>1) continue; }
+      return {lv:0,type:'T3a',spec:{b:b,A:A,C:C},
+        html:tq(coefTerm(b,Y)+' = '+coefTerm(A,X)+constTail(C),Y+' = の形にしなさい。'),
+        form:formAB(true,2), note:NOTE_AB, ans:[sl,ic], say:lineEq(sl,ic),
+        steps:function(){
+          var h=lineHTML('両辺を '+paren(b)+' でわる（すべての項）');
+          var reduce=(Math.abs(b)!==1)&&((gcd(A,b)>1)||(C!==0&&gcd(C,b)>1));
+          if(reduce){
+            h+=lineHTML(Y+' = '+rawSign(A,b)+rawFrac(A,b)+X+(C===0?'':((rawSign(C,b)==='−')?' − ':' + ')+rawFrac(C,b)));
+            h+=lineHTML('約分して　<b>'+lineEq(sl,ic)+'</b>');
+          }else h+=lineHTML('<b>'+lineEq(sl,ic)+'</b>');
+          if(b<0) h+='<div class="warn">⚠ マイナスでわるときは、すべての項の符号が変わる。</div>';
+          return [{lb:'両辺を '+Y+' の係数でわる',bd:h}];}};
+    }else if(t===1){
+      var a=rc(9), x0=rc(9), b2;
+      if(Math.random()<0.6){ b2=-a*x0; } else { b2=rc(20); }
+      if(b2===0||Math.abs(b2)>48||Math.abs(a)<2) continue;
+      var x=R(-b2,a);
+      if(x.d>9) continue;
+      return {lv:0,type:'T3b',spec:{a:a,b:b2},
+        html:tq(coefTerm(a,X)+constTail(b2)+' = 0',X+' = の形にしなさい。'),
+        form:[FL(X+' ='),FF(true,2)], ans:[x], say:X+' = '+rhtml(x),
+        steps:function(){
+          return [{lb:'移項して、係数でわる',bd:lineHTML(coefTerm(a,X)+constTail(b2)+' = 0')+lineHTML(coefTerm(a,X)+' = '+n(-b2))+
+            lineHTML('両辺を '+paren(a)+' でわる')+divEnd(X,-b2,a)+
+            '<div class="warn">⚠ 移項すると符号が変わる。マイナスを落とさない。</div>'}];}};
+    }else{
+      var a3=rc(9), c3=rc(24);
+      var x3=R(c3,a3);
+      if(x3.d>6||Math.abs(a3)<2) continue;
+      return {lv:0,type:'T3c',spec:{a:a3,c:c3},
+        html:tq(coefTerm(a3,X)+' = '+n(c3),X+' = の形にしなさい。'),
+        form:[FL(X+' ='),FF(true,2)], ans:[x3], say:X+' = '+rhtml(x3),
+        steps:function(){
+          return [{lb:'両辺を '+paren(a3)+' でわる',bd:divEnd(X,c3,a3)+
+            (a3<0?'<div class="warn">⚠ マイナスでわると符号が変わる。</div>':'')}];}};
+    }
+  }
+}
+/* ④ 分数 */
+function genT4(){
+  var t=rnd(4);
+  for(var g=0;g<400;g++){
+    if(t===0){                                  /* 約分 */
+      var p=randInt(1,9), q=randInt(2,9), k=randInt(2,6);
+      if(gcd(p,q)!==1) continue;
+      var sg=(Math.random()<0.3)?-1:1, nn=p*k*sg, dd=q*k;
+      if(dd>40||Math.abs(nn)>60) continue;
+      var ans=R(nn,dd);
+      return {lv:0,type:'T4a',spec:{nn:nn,dd:dd},
+        html:tq((sg<0?'−':'')+frac(p*k,dd)+' = ?','約分しなさい。（答えは既約分数）'),
+        form:[FL('答え'),FF(true,2)], ans:[ans], say:rhtml(ans),
+        steps:function(){return [{lb:'分子と分母を、同じ数 '+gcd(nn,dd)+' でわる',bd:lineHTML((nn<0?'−':'')+frac(Math.abs(nn),dd)+' = <b>'+rhtml(ans)+'</b>')}];}};
+    }else if(t===1){                            /* 分数×整数 または ÷整数 */
+      var p1=rc(7), q1=randInt(2,8), m=randInt(2,9), div=Math.random()<0.3;
+      if(gcd(p1,q1)!==1) continue;
+      var f=R(p1,q1), res=div?rdiv(f,R(m)):rmul(f,R(m));
+      if(res.d>8||Math.abs(res.n)>40) continue;
+      var disp=(f.n<0?'−':'')+frac(Math.abs(f.n),f.d)+(div?' ÷ ':' × ')+m;
+      return {lv:0,type:div?'T4d':'T4b',spec:{f:f,m:m,div:div},
+        html:tq(disp+' = ?','計算しなさい。（答えは既約分数）'),
+        form:[FL('答え'),FF(true,2)], ans:[res], say:rhtml(res),
+        steps:function(){return [{lb:div?'整数でわる = 分母にかける':'整数をかける = 分子にかける（先に約分できればしておく）',
+          bd:lineHTML(rhtml(f)+(div?' ÷ ':' × ')+m+' = <b>'+rhtml(res)+'</b>')}];}};
+    }else{                                      /* 通分の加減 */
+      var dA=pick([2,3,4,5,6]), dB=pick([2,3,4,6]);
+      if(dA===dB) continue;
+      var fa=R(randInt(1,dA-1),dA), fb=R(randInt(1,dB-1),dB), sub=Math.random()<0.4;
+      if(fa.d===1||fb.d===1) continue;
+      var r2=sub?rsub(fa,fb):radd(fa,fb);
+      if(r2.n===0||r2.d>12||Math.abs(r2.n)>12) continue;
+      return {lv:0,type:sub?'T4f':'T4e',spec:{fa:fa,fb:fb,sub:sub},
+        html:tq(rhtml(fa)+(sub?' − ':' + ')+rhtml(fb)+' = ?','計算しなさい。（答えは既約分数）'),
+        form:[FL('答え'),FF(true,2)], ans:[r2], say:rhtml(r2),
+        steps:function(){
+          var L=fa.d*fb.d/gcd(fa.d,fb.d), nu=fa.n*L/fa.d+(sub?-1:1)*fb.n*L/fb.d, red=gcd(nu,L)>1;
+          var h=lineHTML(rhtml(fa)+(sub?' − ':' + ')+rhtml(fb))+
+                lineHTML(frac(fa.n*L/fa.d,L)+(sub?' − ':' + ')+frac(fb.n*L/fb.d,L)+' = '+(red?fracS(nu,L):'<b>'+fracS(nu,L)+'</b>'));
+          if(red) h+=lineHTML('約分して　<b>'+rhtml(r2)+'</b>');
+          return [{lb:'分母を '+L+' にそろえる（通分）',bd:h}];}};
+    }
+  }
+}
+/* ⑤ 傾きの計算 */
+function genT5(){
+  for(var g=0;g<400;g++){
+    var x1=randInt(-8,8), x2=randInt(-8,8), y1=randInt(-8,8), y2=randInt(-8,8);
+    if(x1===x2||y1===y2) continue;
+    var sl=R(y2-y1,x2-x1);
+    if(sl.d>6||Math.abs(sl.n)>12) continue;
+    if(Math.random()<0.5&&sl.d>1) continue;
+    var e='('+y2+'-'+P(y1)+')/('+x2+'-'+P(x1)+')';
+    return {lv:0,type:'T5',spec:{e:e,x1:x1,y1:y1,x2:x2,y2:y2},
+      html:tq(dispExpr(e)+' = ?','傾きを計算しなさい。（答えは既約分数）',true),
+      form:[FL('答え'),FF(true,2)], ans:[sl], say:rhtml(sl),
+      steps:function(){
+        var dy=y2-y1, dx=x2-x1;
+        return [{lb:'かっこの中を先に計算する',
+          bd:lineHTML(ar(String(y2)+'-'+P(y1),dy)+'　、　'+ar(String(x2)+'-'+P(x1),dx))+divEnd('傾き',dy,dx) }];}};
+  }
+}
+var TGEN=[genT1,genT2,genT3,genT4,genT5];
+/* 10問：5種類を2問ずつ、まぜて出す（同じ問題は出さない） */
+function genTrainSet(){
+  var idx=[0,1,2,3,4,0,1,2,3,4], i, j, t;
+  for(i=idx.length-1;i>0;i--){ j=rnd(i+1); t=idx[i]; idx[i]=idx[j]; idx[j]=t; }
+  var out=[], seen={};
+  idx.forEach(function(k){
+    var p, tries=0;
+    do{ p=TGEN[k](); tries++; }while(seen[p.html]&&tries<20);
+    seen[p.html]=1; out.push(p);
+  });
+  return out;
+}
+
+/* ============================================================
+   レベル別の出題
+   ============================================================ */
+var LV_NAME={1:'式の変形',2:'代入と変域',3:'グラフを読む',4:'式を作る',5:'ダイヤグラム'};
+var LV_MAX=5;
+function genByLevel(lv){
+  var t=Math.random();
+  if(lv===1) return (t<0.6)?genL1a():genL1b();
+  if(lv===2) return (t<0.45)?genL2a():genL2b();
+  if(lv===3) return (t<0.7)?genL3a():genL3b();
+  if(lv===4) return genL4();
+  return (t<0.55)?genL5a():genL5b();
+}
+
+/* ============================================================
+   採点（DOM に触らない）
+   f: {neg:bool, num:'', den:null|''}
+   ============================================================ */
+function parseField(f){
+  if(f.num===''&&f.den===null) return {st:'empty'};
+  if(f.num===''||(f.den!==null&&f.den==='')) return {st:'part'};
+  var nn=parseInt(f.num,10);
+  if(f.neg) nn=-nn;
+  if(f.den===null) return {st:'ok',v:R(nn,1),red:true};
+  var dd=parseInt(f.den,10);
+  if(dd===0) return {st:'zero'};
+  var red=(dd>1)&&gcd(parseInt(f.num,10),dd)===1;
+  return {st:'ok',v:R(nn,dd),red:red};
+}
+/* 戻り値 {st:'incomplete',msg} | {st:'done',ok:bool,msg} */
+function mark(p,fs){
+  var ps=fs.map(parseField), i, anyFilled=false;
+  for(i=0;i<ps.length;i++) if(ps[i].st!=='empty') anyFilled=true;
+  if(!anyFilled) return {st:'incomplete',msg:'答えを入力してください。'};
+  for(i=0;i<ps.length;i++){
+    if(ps[i].st==='part') return {st:'incomplete',msg:'分数の分子と分母を両方入れてください。'};
+    if(ps[i].st==='zero') return {st:'incomplete',msg:'分母に 0 は使えません。'};
+    /* p.alt：欄のうち、あてはまる方だけ入れる問題（x = k / y = k）。1つでも入っていれば採点する */
+    if(p.ans[i]!==null&&!p.alt&&ps[i].st==='empty') return {st:'incomplete',msg:'答えを入力してください。'};
+  }
+  var wrong=false, unred=-1;
+  for(i=0;i<ps.length;i++){
+    if(p.ans[i]===null){ if(ps[i].st!=='empty') wrong=true; continue; }
+    if(ps[i].st==='empty'){ wrong=true; continue; }
+    if(!req(ps[i].v,p.ans[i])) wrong=true;
+    else if(!ps[i].red&&unred<0) unred=i;
+  }
+  if(wrong){
+    var extra='';
+    if(p.hint) extra=p.hint(ps)||'';
+    return {st:'done',ok:false,msg:'❌ おしい！正解は <span class="math">'+p.say+'</span>'+extra};
+  }
+  if(unred>=0){
+    var an=p.ans[unred];
+    return {st:'done',ok:false,msg:(an.d===1)
+      ?'△ 値は合っています。分数ではなく<b>整数</b>で答えよう（正解は <span class="math">'+rhtml(an)+'</span>）'
+      :'△ 値は合っていますが、<b>約分</b>していません。（正解は <span class="math">'+rhtml(an)+'</span>）'};
+  }
+  return {st:'done',ok:true,msg:'🎉 正解！すばらしい！'};
+}
+var API={genByLevel:genByLevel,genTrainSet:genTrainSet,TGEN:TGEN,mark:mark,parseField:parseField,
+  genL1a:genL1a,genL1b:genL1b,genL2a:genL2a,genL2b:genL2b,genL3a:genL3a,genL3b:genL3b,genL4:genL4,genL5a:genL5a,genL5b:genL5b,
+  R:R,req:req,gcd:gcd,LV_MAX:LV_MAX,buildL5B:buildL5B};
+/*GEN-END*/
+
+/* ============================================================
+   レベル管理（直近10問のスライディングウィンドウ）
+   昇格 9〜10 / 維持 6〜8 / 降格 0〜5、レベル変更時はウィンドウをリセット
+   ============================================================ */
+var KEY='ichiji-drill-v1';
+var TKEY='ichiji-drill-v1-train';
+var st={level:1,win:[],total:0,ok:0,mode:'level'};
+var T={best:null,last:null};          /* 計算トレーニングの記録（ms） */
+
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){
+      var o=JSON.parse(raw);
+      if(o&&o.level>=1&&o.level<=LV_MAX){
+        st.level=o.level;
+        st.win=Array.isArray(o.win)?o.win.slice(-10):[];
+        st.total=o.total||0; st.ok=o.ok||0;
+      }
+    }
+  }catch(e){}
+  try{
+    var rt=localStorage.getItem(TKEY);
+    if(rt){
+      var t=JSON.parse(rt);
+      if(t){
+        T.best=(typeof t.best==='number')?t.best:null;
+        T.last=(t.last&&typeof t.last.ms==='number')?{ms:t.last.ms,ok:t.last.ok|0}:null;
+      }
+    }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify({level:st.level,win:st.win,total:st.total,ok:st.ok})); }catch(e){}
+}
+function saveT(){
+  try{ localStorage.setItem(TKEY,JSON.stringify(T)); }catch(e){}
+}
+
+function record(correct){
+  st.total++; if(correct) st.ok++;
+  st.win.push(correct);
+  var note='';
+  if(st.win.length>=10){
+    var c=0;
+    for(var i=0;i<st.win.length;i++) if(st.win[i]) c++;
+    if(c>=9){
+      if(st.level<LV_MAX){ st.level++; st.win=[]; note='🎉 レベルアップ！ Level '+st.level+' へ'; }
+      else{ st.win=[]; note='🏆 Level '+LV_MAX+' を維持中。この調子！'; }
+    }else if(c<=5){
+      if(st.level>1){ st.level--; st.win=[]; note='📘 Level '+st.level+' に戻って基礎固めをしよう'; }
+      else{ st.win=[]; note='📘 Level 1 でもう少し練習しよう'; }
+    }else{
+      st.win.shift();
+    }
+  }
+  save();
+  return note;
+}
+
+/* ============================================================
+   画面
+   ============================================================ */
+var $=function(id){return document.getElementById(id);};
+var qbox=$('qbox'), result=$('result'), sol=$('sol'), solBody=$('sol-body');
+var btnCheck=$('btn-check'), btnNext=$('btn-next'), btnSol=$('btn-sol');
+var ansRow=$('ansrow'), pad=$('pad'), kF=$('k-f'), panelPlay=$('play'), panelTrain=$('train-panel');
+var cur=null, answered=false, pendingNote='', lastHtml='';
+var tr={phase:'idle',list:[],i:0,t0:0,res:[],timer:null,wait:null,lock:false};
+
+function fmtT(ms){
+  var t=Math.floor(ms/100), m=Math.floor(t/600), s=Math.floor((t%600)/10), d=t%10;
+  return m+':'+(s<10?'0':'')+s+'.'+d;
+}
+
+function renderStatus(){
+  var w=$('win'); w.innerHTML='';
+  var i;
+  if(st.mode==='train'){
+    $('lv').innerHTML='計算トレーニング<small>レベル判定なし</small>';
+    var nok=0;
+    for(i=0;i<10;i++){
+      var e=document.createElement('i');
+      if(i<tr.res.length){ e.className=tr.res[i].ok?'o':'x'; if(tr.res[i].ok) nok++; }
+      w.appendChild(e);
+    }
+    var m;
+    if(tr.phase==='run') m='<b id="tmr" style="color:#0f766e;font-variant-numeric:tabular-nums;font-size:15px">'+fmtT(performance.now()-tr.t0)+'</b>　'+(tr.i+1)+' / 10 問目　正解 '+nok;
+    else if(tr.phase==='done') m='おつかれさま';
+    else m='10問タイムアタック';
+    $('msg').innerHTML=m;
+    return;
+  }
+  $('lv').innerHTML='Level '+st.level+'<small>'+LV_NAME[st.level]+'</small>';
+  for(i=0;i<10;i++){
+    var e2=document.createElement('i');
+    if(i<st.win.length) e2.className=st.win[i]?'o':'x';
+    w.appendChild(e2);
+  }
+  var c=0; for(var j=0;j<st.win.length;j++) if(st.win[j]) c++;
+  var base='直近 '+st.win.length+'/10 問中 '+c+' 問正解';
+  $('msg').innerHTML=pendingNote?('<b style="color:#115e59">'+pendingNote+'</b>'):base;
+}
+
+/* ============================================================
+   答えの入力（アプリ内テンキー）
+   - 入力欄はすべて readonly なのでソフトキーボードは出ない
+   - 「選択中の欄」は DOM のフォーカスではなく curF で管理する
+   - 分数：「分数」キーで欄が 分子／分母 に分かれる。数を入れたあと「分数」を押すと分母に移る
+   - マイナスは一方向（押すと符号がマイナスになる。戻すときは ⌫ か C）
+   ============================================================ */
+var FS=[], curF=null;
+
+function buildForm(p){
+  ansRow.innerHTML=''; FS=[]; curF=null;
+  p.form.forEach(function(it){
+    if(it.t==='l'){
+      var sp=document.createElement('span'); sp.className='albl'; sp.innerHTML=it.h; ansRow.appendChild(sp);
+      return;
+    }
+    var f={frac:it.frac,maxd:it.maxd,st:{neg:false,num:'',den:null},sub:'n'};
+    var el=document.createElement('div'); el.className='fld';
+    el.innerHTML='<span class="sg">−</span><div class="stk"><input type="text" class="in-n" readonly inputmode="none">'+
+                 '<div class="bar"></div><input type="text" class="in-d" readonly inputmode="none"></div>';
+    f.el=el; f.sg=el.querySelector('.sg'); f.inN=el.querySelector('.in-n'); f.inD=el.querySelector('.in-d');
+    f.inN.addEventListener('pointerdown',function(){ if(!answered){ f.sub='n'; setField(f); } });
+    f.inD.addEventListener('pointerdown',function(){ if(!answered){ f.sub='d'; setField(f); } });
+    FS.push(f); ansRow.appendChild(el);
+  });
+  $('anote').innerHTML=p.note||'';
+}
+function refreshField(f){
+  var s=f.st;
+  f.sg.className='sg'+(s.neg?' neg':'');
+  f.inN.value=s.num; f.inD.value=(s.den===null)?'':s.den;
+  f.el.className='fld'+(s.den!==null?' isfrac':'');
+  f.inN.className='in-n'+((f===curF&&f.sub==='n')?' active':'');
+  f.inD.className='in-d'+((f===curF&&f.sub==='d')?' active':'');
+}
+function setField(f){
+  curF=f;
+  for(var i=0;i<FS.length;i++) refreshField(FS[i]);
+  kF.className='k-f'+((f&&f.frac)?'':' off');
+}
+
+function padPress(k){
+  if(answered||!curF) return;
+  if(result.dataset.flash){ result.style.display='none'; delete result.dataset.flash; }
+  var f=curF, s=f.st;
+  if(k==='C'){ s.neg=false; s.num=''; s.den=null; f.sub='n'; }
+  else if(k==='B'){
+    if(f.sub==='d'){
+      if(s.den.length) s.den=s.den.slice(0,-1);
+      else { s.den=null; f.sub='n'; }
+    }else if(s.num.length) s.num=s.num.slice(0,-1);
+    else if(s.neg) s.neg=false;
+    else if(s.den!==null){ s.den=null; }
+  }
+  else if(k==='-'){ s.neg=true; }
+  else if(k==='F'){
+    if(!f.frac) return;
+    if(s.den===null){ s.den=''; f.sub=(s.num==='')?'n':'d'; }
+    else f.sub=(f.sub==='n')?'d':'n';
+  }
+  else if(k==='N'){
+    var idx=FS.indexOf(f); setField(FS[(idx+1)%FS.length]); return;
+  }
+  else{
+    var part=(f.sub==='d')?s.den:s.num;
+    if(part.length>=f.maxd) return;
+    part=(part==='0')?k:part+k;
+    if(f.sub==='d') s.den=part; else s.num=part;
+  }
+  setField(f);
+}
+
+pad.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-k]'):null;
+  if(b) padPress(b.getAttribute('data-k'));
+});
+
+function fieldText(s){
+  if(s.num==='') return '（空）';
+  return (s.neg?'−':'')+((s.den===null)?s.num:frac(s.num,(s.den===''?'?':s.den)));
+}
+function userText(p){
+  var h='', fi=0;
+  p.form.forEach(function(it){
+    if(it.t==='l'){ if(it.h!=='答え') h+=' '+it.h+' '; }
+    else { h+=fieldText(FS[fi].st); fi++; }
+  });
+  return h.replace(/\s+/g,' ').trim();
+}
+
+function renderSteps(steps,target){
+  var h='';
+  for(var i=0;i<steps.length;i++){
+    h+='<div class="step"><div class="lb">'+(i+1)+'. '+steps[i].lb+'</div><div class="bd">'+steps[i].bd+'</div></div>';
+  }
+  if(target===undefined) solBody.innerHTML=h; else return h;
+}
+
+function setPanel(which){
+  panelPlay.style.display=(which==='play')?'':'none';      /* '' = CSS の指定にまかせる（横向きでは2列の grid） */
+  panelTrain.style.display=(which==='train')?'block':'none';
+}
+
+function showQuestion(){
+  answered=false;
+  delete result.dataset.flash;
+  qbox.innerHTML=cur.html;
+  qbox.className='qbox math';
+  buildForm(cur);
+  result.style.display='none';
+  sol.className='sol'; solBody.innerHTML='';
+  btnSol.style.display='none';
+  btnCheck.style.display='block'; btnCheck.disabled=false;
+  btnNext.style.display='none';
+  pad.style.display='grid';
+  setField(FS[0]);
+}
+
+function newProblem(){
+  if(st.mode==='train') return;
+  clearPad(false);                 /* 次の問題に進んだら手書きメモを自動で消す */
+  var tries=0;
+  do{ cur=genByLevel(st.level); tries++; }while(cur.html===lastHtml&&tries<6);
+  lastHtml=cur.html;
+  showQuestion();
+  renderStatus();
+}
+
+function check(){
+  if(answered||!cur) return;
+  var res=mark(cur,FS.map(function(f){return f.st;}));
+  if(res.st==='incomplete'){ flashMsg(res.msg); return; }
+  var correct=res.ok;
+  answered=true;
+  pendingNote=record(correct);
+
+  /* 採点したらテンキーを片づけて、解説に縦の場所を譲る */
+  pad.style.display='none';
+  setField(null);
+
+  result.style.display='block';
+  result.className='result '+(correct?'ok':'ng');
+  result.innerHTML=res.msg;
+
+  renderSteps(cur.steps());
+  btnSol.style.display='block';
+  if(correct){
+    btnSol.textContent='解き方を見る';
+  }else{
+    /* 間違えたときは自動で解説を開く */
+    btnSol.textContent='解き方を閉じる';
+    sol.className='sol show';
+  }
+  btnCheck.style.display='none';
+  btnNext.style.display='block';
+  renderStatus();
+  pendingNote='';
+}
+
+function flashMsg(m){
+  result.dataset.flash='1';
+  result.style.display='block';
+  result.className='result ng';
+  result.innerHTML=m;
+}
+
+/* ============================================================
+   計算トレーニング（10問タイムアタック）
+   ============================================================ */
+function stopTimer(){
+  if(tr.timer){ clearInterval(tr.timer); tr.timer=null; }
+  if(tr.wait){ clearTimeout(tr.wait); tr.wait=null; }    /* 誤答の正解表示（約1秒）の待ち */
+}
+
+function showTrainStart(){
+  stopTimer(); tr.phase='idle'; tr.res=[]; tr.lock=false;
+  setField(null); answered=true;
+  setPanel('train');
+  var h='<h3>計算トレーニング</h3>'+
+    '<p>1次関数で毎回使う計算だけを、10問まとめてタイムアタック。</p>'+
+    '<ul><li>正負の数の計算・代入・1行の変形・分数・傾きの計算が、まざって出ます。</li>'+
+    '<li>答えを入れて、大きな「→」キーで判定。正解ならすぐ次の問題です。</li>'+
+    '<li>間違えたら、正しい答えを少し見せて次へ。解説は最後にまとめて出ます。</li>'+
+    '<li>レベルの判定には影響しません。</li></ul>'+
+    '<div class="rec"><div>自己ベスト<b>'+(T.best===null?'まだなし':fmtT(T.best))+'</b>（全問正解のとき）</div>'+
+    '<div>前回<b>'+(T.last?fmtT(T.last.ms):'まだなし')+'</b>'+(T.last?'（'+T.last.ok+' / 10 問正解）':'')+'</div></div>'+
+    '<button class="btn-next" id="tr-start" type="button" style="margin-top:0">開始</button>';
+  panelTrain.innerHTML=h;
+  $('tr-start').addEventListener('click',startTrain);
+  renderStatus();
+}
+
+function startTrain(){
+  stopTimer();
+  tr.list=genTrainSet(); tr.i=0; tr.res=[]; tr.lock=false;
+  tr.t0=performance.now(); tr.phase='run';
+  setPanel('play');
+  btnCheck.className='btn-check arrow'; btnCheck.textContent='→';
+  showTrainQ();
+  tr.timer=setInterval(function(){
+    var e=$('tmr'); if(e) e.textContent=fmtT(performance.now()-tr.t0);
+  },100);
+}
+
+function showTrainQ(){
+  clearPad(false);
+  cur=tr.list[tr.i];
+  showQuestion();
+  renderStatus();
+}
+
+function trainCheck(skip){
+  if(tr.phase!=='run'||tr.lock||answered) return;
+  var p=cur, res;
+  if(skip){
+    res={st:'done',ok:false,msg:'❌ 正解は <span class="math">'+p.say+'</span>'};
+  }else{
+    res=mark(p,FS.map(function(f){return f.st;}));
+    if(res.st==='incomplete'){ flashMsg(res.msg); return; }
+  }
+  tr.res.push({ok:res.ok,user:skip?'（スキップ）':userText(p),p:p});
+  if(res.ok){
+    renderStatus();
+    nextTrainQ();
+    if(tr.phase==='run'){
+      qbox.className='qbox math okflash';
+      setTimeout(function(){ qbox.className='qbox math'; },180);
+    }
+  }else{
+    tr.lock=true; answered=true;
+    setField(null);
+    result.style.display='block'; result.className='result ng'; result.innerHTML=res.msg;
+    renderStatus();
+    tr.wait=setTimeout(function(){ tr.wait=null; tr.lock=false; nextTrainQ(); },1100);
+  }
+}
+function nextTrainQ(){
+  if(tr.phase!=='run') return;
+  if(tr.i>=9){ endTrain(); return; }
+  tr.i++;
+  showTrainQ();
+}
+
+function endTrain(){
+  stopTimer();
+  var ms=Math.round(performance.now()-tr.t0);
+  tr.phase='done';
+  var ok=0, i;
+  for(i=0;i<tr.res.length;i++) if(tr.res[i].ok) ok++;
+  var prev=T.last, newBest=false;
+  if(ok===10&&(T.best===null||ms<T.best)){ T.best=ms; newBest=true; }
+  T.last={ms:ms,ok:ok}; saveT();
+
+  var h='<h3>結果</h3><div class="big">'+fmtT(ms)+'</div>'+
+        '<div style="font-size:15px;margin-top:4px">正解 <b>'+ok+' / 10</b></div>';
+  if(newBest) h+='<div class="newbest">🏆 自己ベスト更新！</div>';
+  else if(ok<10) h+='<div style="font-size:12px;color:var(--sub);margin-top:6px">全問正解のときだけ自己ベストに入ります</div>';
+  h+='<div class="rec"><div>自己ベスト<b>'+(T.best===null?'まだなし':fmtT(T.best))+'</b></div>'+
+     '<div>前回<b>'+(prev?fmtT(prev.ms):'なし')+'</b></div></div>';
+  if(prev){
+    var d=(ms-prev.ms)/1000, dc=ok-prev.ok, fast=d<=0;
+    h+='<div class="diff '+(fast?'fast':'slow')+'">前回より '+Math.abs(d).toFixed(1)+' 秒 '+(fast?'はやい':'おそい')+
+       '　（正解 '+(dc>0?'+'+dc:(dc<0?'−'+Math.abs(dc):'±0'))+' 問）</div>';
+  }else{
+    h+='<div class="diff" style="color:var(--sub)">前回の記録はありません。これが基準になります。</div>';
+  }
+  h+='<button class="btn-next" id="tr-again" type="button" style="margin-top:4px">もう一度（10問）</button>';
+  var wrong=tr.res.filter(function(r){return !r.ok;});
+  if(wrong.length){
+    h+='<h3 style="margin-top:22px;font-size:15px">間違えた問題（'+wrong.length+'問）</h3>';
+    wrong.forEach(function(r){
+      h+='<div class="wi"><div class="q">'+r.p.html+'</div>'+
+         '<div class="ans">あなたの答え：<span class="bad math">'+r.user+'</span>　正解：<span class="good math">'+r.p.say+'</span></div>'+
+         renderSteps(r.p.steps(),true)+'</div>';
+    });
+  }else{
+    h+='<p style="margin-top:14px;font-weight:700;color:#15803d">全問正解！すばらしい！</p>';
+  }
+  setField(null); answered=true;
+  panelTrain.innerHTML=h;
+  panelTrain.scrollTop=0;
+  var lf=document.querySelector('.left'); if(lf) lf.scrollTop=0;
+  $('tr-again').addEventListener('click',startTrain);
+  setPanel('train');
+  renderStatus();
+}
+
+function enterTrain(){
+  st.mode='train';
+  var b=$('btn-train-mode'); b.className='btn btn-g on'; b.textContent='レベル出題に戻す';
+  showTrainStart();
+}
+function leaveTrain(){
+  stopTimer(); tr.phase='idle'; tr.lock=false;
+  st.mode='level';
+  var b=$('btn-train-mode'); b.className='btn btn-g'; b.textContent='計算トレーニング';
+  setPanel('play');
+  btnCheck.className='btn-check'; btnCheck.textContent='答え合わせ';
+  newProblem();
+}
+
+/* --- ソフトキーボードの制御 ---------------------------------
+   canvas は描画のため pointerdown で preventDefault しており、
+   「タップでフォーカスが外れる」標準動作まで止まってしまう。
+   そのため入力欄以外に触れたら明示的に blur してキーボードを閉じる。
+   （capture 段階なので canvas の preventDefault より先に動く） */
+function blurInputs(){
+  var a=document.activeElement;
+  if(a&&a.tagName==='INPUT') a.blur();
+}
+document.addEventListener('pointerdown',function(e){
+  if(e.target&&e.target.tagName==='INPUT') return;
+  blurInputs();
+},true);
+
+btnCheck.addEventListener('click',function(){
+  if(st.mode==='train') trainCheck(false); else check();
+});
+btnNext.addEventListener('click',newProblem);
+$('btn-skip').addEventListener('click',function(){
+  if(st.mode==='train'){ trainCheck(true); return; }
+  newProblem();
+});
+btnSol.addEventListener('click',function(){
+  var open=sol.className.indexOf('show')>=0;
+  sol.className=open?'sol':'sol show';
+  btnSol.textContent=open?'解き方を見る':'解き方を閉じる';
+});
+$('btn-train-mode').addEventListener('click',function(){
+  if(st.mode==='train') leaveTrain(); else enterTrain();
+});
+$('btn-reset').addEventListener('click',function(){
+  if(!window.confirm('レベルと進捗（計算トレーニングの記録もふくむ）をリセットします。よろしいですか？')) return;
+  st.level=1; st.win=[]; st.total=0; st.ok=0; save();
+  T.best=null; T.last=null; saveT();
+  if(st.mode==='train') showTrainStart(); else newProblem();
+});
+
+/* 外付けキーボードがつながっている場合の補助（iPad単体では使わない） */
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(st.mode==='train'){
+      if(tr.phase==='run') trainCheck(false); else if(tr.phase==='idle') startTrain();
+      return;
+    }
+    if(answered) newProblem(); else check();
+    return;
+  }
+  if(answered) return;
+  if(e.key>='0'&&e.key<='9') padPress(e.key);
+  else if(e.key==='-') padPress('-');
+  else if(e.key==='/') padPress('F');
+  else if(e.key==='Escape'||e.key==='Delete') padPress('C');
+  else if(e.key==='Tab'){ e.preventDefault(); padPress('N'); }
+  else if(e.key==='Backspace') padPress('B');
+});
+
+/* ============================================================
+   手書きメモ（Canvas）
+   - Pointer Events で Apple Pencil / 指の両対応
+   - ペン使用中は指入力を無視（パームリジェクション）
+   - devicePixelRatio 対応でにじみを解消
+   - 画面回転・リサイズでも描いた内容を保持
+   ============================================================ */
+var canvas=$('canvas'), ctx=canvas.getContext('2d');
+var wrap=canvas.parentElement;
+var cssW=0, cssH=0;
+
+function penStyle(){
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='#1e293b'; ctx.lineWidth=2.2;
+}
+function resizeCanvas(){
+  var r=wrap.getBoundingClientRect();
+  var dpr=window.devicePixelRatio||1;
+  var nw=Math.max(1,Math.floor(r.width)), nh=Math.max(1,Math.floor(r.height));
+  if(nw===cssW&&nh===cssH&&canvas.width===Math.round(nw*dpr)) return;
+  dropUndo();          /* 解像度が変わるとスナップショットが使えなくなる */
+
+  var snap=null;
+  if(canvas.width>0&&canvas.height>0&&cssW>0){
+    snap=document.createElement('canvas');
+    snap.width=canvas.width; snap.height=canvas.height;
+    snap.getContext('2d').drawImage(canvas,0,0);
+  }
+  var oldW=cssW, oldH=cssH;
+
+  canvas.width=Math.round(nw*dpr);
+  canvas.height=Math.round(nh*dpr);
+  canvas.style.width=nw+'px';
+  canvas.style.height=nh+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  penStyle();
+
+  if(snap&&oldW>0&&oldH>0) ctx.drawImage(snap,0,0,oldW,oldH);
+  cssW=nw; cssH=nh;
+}
+
+var drawing=false, activeId=null, lastPen=-1e9;
+function pos(e){
+  var r=canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+canvas.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='pen') lastPen=performance.now();
+  else if(e.pointerType==='touch'&&performance.now()-lastPen<1500) return; /* 手のひら誤爆を防ぐ */
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  e.preventDefault();
+  dropUndo();          /* 描き始めたら「元に戻す」は引っこめる（新しい線が消えてしまうため） */
+  activeId=e.pointerId; drawing=true;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  var p=pos(e);
+  ctx.beginPath(); ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x+0.01,p.y+0.01); ctx.stroke();   /* 点だけのタップも描画 */
+},{passive:false});
+
+canvas.addEventListener('pointermove',function(e){
+  if(!drawing||e.pointerId!==activeId) return;
+  if(e.pointerType==='pen') lastPen=performance.now();
+  e.preventDefault();
+  var evts=(e.getCoalescedEvents?e.getCoalescedEvents():null)||[e];
+  for(var i=0;i<evts.length;i++){
+    var p=pos(evts[i]);
+    ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+},{passive:false});
+
+function endStroke(e){
+  if(e.pointerId!==activeId) return;
+  drawing=false; activeId=null;
+  ctx.beginPath();
+}
+canvas.addEventListener('pointerup',endStroke);
+canvas.addEventListener('pointercancel',endStroke);
+canvas.addEventListener('pointerleave',endStroke);
+
+/* --- 消す／元に戻す -----------------------------------------
+   「メモを消す」は取り消せない操作なので、手動で消したときだけ
+   直前の状態を1枚だけ持っておき「元に戻す」を出す。
+   問題を切り替えたときの自動クリアでは出さない
+   （前の問題のメモが復活するのは誤りなので）。 */
+var undoSnap=null, btnUndo=$('btn-undo');
+
+function showUndo(on){ btnUndo.className='ctool undo'+(on?' on':''); }
+function dropUndo(){ if(undoSnap){ undoSnap=null; showUndo(false); } }
+
+function snapshot(){
+  if(!canvas.width||!canvas.height) return null;
+  var c=document.createElement('canvas');
+  c.width=canvas.width; c.height=canvas.height;
+  c.getContext('2d').drawImage(canvas,0,0);
+  return c;
+}
+/* 内部座標は setTransform(dpr) がかかっているので、
+   スナップショットの出し入れは必ず等倍に戻してから行う */
+function wipe(){
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.restore();
+  ctx.beginPath();
+  penStyle();
+}
+
+function clearPad(manual){
+  if(!ctx||!canvas.width) return;
+  drawing=false; activeId=null;
+  if(manual){ undoSnap=snapshot(); showUndo(!!undoSnap); }
+  else dropUndo();
+  wipe();
+}
+function undoClear(){
+  if(!undoSnap) return;
+  drawing=false; activeId=null;
+  wipe();
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(undoSnap,0,0);
+  ctx.restore();
+  ctx.beginPath();
+  penStyle();
+  dropUndo();
+}
+$('btn-clear').addEventListener('click',function(){ clearPad(true); });
+btnUndo.addEventListener('click',undoClear);
+
+if(window.ResizeObserver){
+  new ResizeObserver(resizeCanvas).observe(wrap);
+}
+window.addEventListener('resize',resizeCanvas);
+window.addEventListener('orientationchange',function(){ setTimeout(resizeCanvas,300); });
+
+/* ============================================================
+   起動
+   ============================================================ */
+load();
+resizeCanvas();
+newProblem();
+
+/* Service Worker（オフライン動作。file:// では登録できないので握りつぶす） */
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>

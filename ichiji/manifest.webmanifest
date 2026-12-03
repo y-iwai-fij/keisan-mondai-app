@@ -1,0 +1,17 @@
+{
+  "name": "1次関数ドリル",
+  "short_name": "1次関数ドリル",
+  "description": "1次関数の式の変形・代入・グラフの読み取り・式づくり・ダイヤグラムを自動生成で反復練習するドリル",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
