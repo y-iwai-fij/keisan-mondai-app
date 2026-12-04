@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="角度ドリル">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
 <title>角度ドリル</title>
 <style>
 :root{
@@ -51,6 +51,7 @@ header h1{font-size:16px;font-weight:700;letter-spacing:.02em;white-space:nowrap
 .btn:active{transform:scale(.95)}
 .btn-w{background:#fff;color:var(--blue)}
 .btn-g{background:rgba(255,255,255,.22);color:#fff}
+a.btn{text-decoration:none;display:inline-block}
 .btn-g.on{background:#fbbf24;color:#432c00}
 
 /* ===== status strip ===== */
@@ -246,6 +247,7 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
 <div id="errbar"></div>
 
 <header>
+  <a class="btn btn-g menu-back" href="../">‹ メニュー</a>
   <h1>角度ドリル</h1>
   <!-- 「角の暗算」は出題モードの切り替え（レベル判定には影響しない） -->
   <button class="btn btn-g" id="btn-train-mode" type="button">角の暗算</button>
@@ -2166,10 +2168,15 @@ load();
 resizeCanvas();
 newProblem();
 
-/* Service Worker（オフライン動作。file:// では登録できないので握りつぶす） */
+/* Service Worker はルートの sw.js 1つ（メニューと全ドリルをオフライン用に保存）。
+   以前の版でフォルダごとに登録された古い Service Worker が残っていれば外す。file:// では登録できないので握りつぶす */
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    var root=new URL('../',location.href).href;
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      rs.forEach(function(r){ if(r.scope!==root) r.unregister(); });
+    }).catch(function(){});
+    navigator.serviceWorker.register('../sw.js').catch(function(){});
   });
 }
 })();
