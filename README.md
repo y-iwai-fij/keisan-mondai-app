@@ -23,7 +23,7 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 リポジトリは `keisan-mondai-app`（Public）。`main` に push すれば GitHub Pages に反映されます（1〜2分）。
 初めて公開するときだけ：Settings → Pages → Source: **Deploy from a branch**、Branch: **main** / **/(root)** → Save。
 
-**どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v1';` の版番号を上げます**（例: `keisan-drill-v2`）。
+**どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v2';` の版番号を上げます**（例: `keisan-drill-v3`）。
 上げないと iPad に古い版が残ることがあります。iPad ではアプリを開き直すと、次の起動までに新しい版に入れ替わります。
 
 ## 2. iPad でアプリとして使えるようにする（1回だけ）
@@ -33,6 +33,7 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 3. 以後、ホーム画面のアイコンから全画面で起動します。メニュー → ドリル → メニューの行き来も、全画面のままです
 
 すでにホーム画面にある連立ドリルのアイコンは、そのまま開くとメニューが出ます（追加し直す必要はありません。アイコンの名前と絵は前のままです）。
+1次関数・角度を別のアイコンでホーム画面に入れていたら、そのアイコンは消してかまいません（そこから開いて「‹ メニュー」を押すと、メニューが小さな窓で開きます）。
 
 ## 3. ドリルを足すとき
 
@@ -47,6 +48,6 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 ## 進捗について
 
 進捗（レベル・直近成績）は iPad の中（localStorage）に、ドリルごとのキー（`renritsu-drill-v1`・`ichiji-drill-v1`・`kakudo-drill-v1` など）で保存されます。
-アプリが全部同じオリジン（`y-iwai-fij.github.io`）なので、フォルダを移しても進捗は残ります。メニューには各ドリルの今のレベルが出ます。
+アプリが全部同じオリジン（`y-iwai-fij.github.io`）なので、連立の進捗はフォルダを移しても残ります。1次関数・角度を別のアイコンでホーム画面に入れて使っていた場合、その進捗はそのアイコン側に保存されていて、メニューのアイコンからは見えないことがあります。メニューには各ドリルの今のレベルが出ます。
 
 各ドリルの仕様は、それぞれのフォルダの `README.md`（[`renritsu/`](renritsu/README.md)・[`ichiji/`](ichiji/README.md)・[`kakudo/`](kakudo/README.md)）。

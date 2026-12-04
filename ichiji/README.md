@@ -15,7 +15,7 @@ iPad のホーム画面のアイコンは、ルートの URL（`https://<ユー�
 
 ## 内容を更新したいとき
 
-`index.html` を差し替えたら、ルートの `sw.js` の `var CACHE = 'keisan-drill-v1';` の版番号を上げます。
+`index.html` を差し替えたら、ルートの `sw.js` の `var CACHE = 'keisan-drill-v2';` の版番号を上げます。
 
 ---
 

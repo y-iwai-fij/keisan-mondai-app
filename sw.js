@@ -4,7 +4,7 @@
    スコープはルート（./）。メニューと renritsu/・ichiji/・kakudo/ をまとめて覆う。
    ドリルを足したら ASSETS に './<フォルダ>/' と './<フォルダ>/index.html' を足し、
    どれかを更新したら CACHE の版番号を上げること。 */
-var CACHE = 'keisan-drill-v1';
+var CACHE = 'keisan-drill-v2';
 var ASSETS = [
   './',
   './index.html',
@@ -22,9 +22,12 @@ var ASSETS = [
 self.addEventListener('install', function(e){
   e.waitUntil(
     caches.open(CACHE)
-      /* 1つが取れなくても他は保存する（addAll は1つ失敗すると全部やり直しになる） */
+      /* 1つが取れなくても他は保存する（addAll は1つ失敗すると全部やり直しになる）。
+         cache:'reload' はブラウザの HTTP キャッシュを通さず取る（公開直後に古い画面を保存しないため） */
       .then(function(c){
-        return Promise.all(ASSETS.map(function(u){ return c.add(u).catch(function(){}); }));
+        return Promise.all(ASSETS.map(function(u){
+          return c.add(new Request(u, { cache: 'reload' })).catch(function(){});
+        }));
       })
       .then(function(){ return self.skipWaiting(); })
   );
@@ -33,9 +36,12 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      /* このオリジンのキャッシュはこのアプリだけのもの。今の版以外
-         （renritsu-drill-v*・ichiji-drill-v*・kakudo-drill-v*・古い keisan-drill-v*）は全部消す */
-      return Promise.all(keys.map(function(k){ return k === CACHE ? null : caches.delete(k); }));
+      /* このオリジン（y-iwai-fij.github.io）は同じアカウントの Pages 全部で共有なので、
+         このアプリの名前で始まるキャッシュで、今の版以外だけを消す */
+      return Promise.all(keys.map(function(k){
+        var mine = /^(renritsu|ichiji|kakudo|keisan)-drill-/.test(k);
+        return (k === CACHE || !mine) ? null : caches.delete(k);
+      }));
     }).then(function(){ return self.clients.claim(); })
   );
 });

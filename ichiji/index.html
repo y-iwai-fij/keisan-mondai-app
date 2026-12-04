@@ -1888,12 +1888,12 @@ resizeCanvas();
 newProblem();
 
 /* Service Worker はルートの sw.js 1つ（メニューと全ドリルをオフライン用に保存）。
-   以前の版でフォルダごとに登録された古い Service Worker が残っていれば外す。file:// では登録できないので握りつぶす */
+   以前の版でフォルダごとに登録された古い Service Worker（このアプリの下のもの）が残っていれば外す。file:// では登録できないので握りつぶす */
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){
     var root=new URL('../',location.href).href;
     navigator.serviceWorker.getRegistrations().then(function(rs){
-      rs.forEach(function(r){ if(r.scope!==root) r.unregister(); });
+      rs.forEach(function(r){ if(r.scope!==root && r.scope.indexOf(root)===0) r.unregister(); });
     }).catch(function(){});
     navigator.serviceWorker.register('../sw.js').catch(function(){});
   });

@@ -109,7 +109,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){
     var root=new URL('./',location.href).href;
     navigator.serviceWorker.getRegistrations().then(function(rs){
-      rs.forEach(function(r){ if(r.scope!==root) r.unregister(); });
+      rs.forEach(function(r){ if(r.scope!==root && r.scope.indexOf(root)===0) r.unregister(); });
     }).catch(function(){});
     navigator.serviceWorker.register('sw.js').catch(function(){});
   });
