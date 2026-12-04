@@ -59,7 +59,7 @@ iPad で動く、連立方程式と「比の変換」の自動生成ドリル。
 2. **`sw.js` の `var CACHE = 'renritsu-drill-v8';` の版番号を上げる**
    （例: `renritsu-drill-v9`）
    ※ これをやらないと iPad に古い版が残り続けることがあります
-   （1次関数ドリルを更新したときは `ichiji/sw.js` の `var CACHE = 'ichiji-drill-v1';`、角度ドリルは `kakudo/sw.js` の `var CACHE = 'kakudo-drill-v2';` の版番号を上げます）
+   （1次関数ドリルを更新したときは `ichiji/sw.js` の `var CACHE = 'ichiji-drill-v1';`、角度ドリルは `kakudo/sw.js` の `var CACHE = 'kakudo-drill-v3';` の版番号を上げます）
 3. iPad でアプリを起動すると、次回起動時までに自動で新しい版に入れ替わります
 
 ---

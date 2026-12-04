@@ -254,7 +254,7 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
 </header>
 
 <div class="status">
-  <div class="lv" id="lv">Level 1<small>式の変形</small></div>
+  <div class="lv" id="lv">Level 1<small>角の基本</small></div>
   <div class="win" id="win"></div>
   <div class="msg" id="msg"></div>
   <button class="reset" id="btn-reset" type="button">進捗をリセット</button>
@@ -564,7 +564,31 @@ function renderFig(f){
     if(!placed) return null;
   }
 
-  /* 角の文字・印：弧の外側、角の二等分線上に置く */
+  /* 角の文字・印：弧の外側、角の二等分線上に置く。次の3つを満たす場所にだけ置く
+     ① その角の2辺のあいだ（二等分線の近く）　② 一番近い頂点が、その角の頂点
+     ③ 頂点から文字まで、ほかの線を横切らない */
+  var VS=[], q9;
+  for(q9=0;q9<f.vl.length;q9++) if(f.pts[f.vl[q9]]) VS.push(T(f.pts[f.vl[q9]]));
+  for(q9=0;q9<A.length;q9++) VS.push(A[q9].V);
+  function segCross(ax,ay,bx,by,cx,cy,dx,dy){
+    var d1=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax), d2=(bx-ax)*(dy-ay)-(by-ay)*(dx-ax);
+    var d3=(dx-cx)*(ay-cy)-(dy-cy)*(ax-cx), d4=(dx-cx)*(by-cy)-(dy-cy)*(bx-cx);
+    return d1*d2<0&&d3*d4<0;
+  }
+  function labelOK(V,cx,cy){
+    var dv=Math.hypot(cx-V[0],cy-V[1]), q;
+    if(dv<1) return false;
+    for(q=0;q<VS.length;q++){
+      if(Math.hypot(VS[q][0]-V[0],VS[q][1]-V[1])<1.5) continue;
+      if(Math.hypot(cx-VS[q][0],cy-VS[q][1])<dv+1) return false;
+    }
+    var ux=(cx-V[0])/dv, uy=(cy-V[1])/dv, sx=V[0]+ux*3, sy=V[1]+uy*3, ex=cx-ux*4, ey=cy-uy*4;
+    for(q=0;q<S.length;q++){
+      if(S[q].c==='ch') continue;
+      if(segCross(sx,sy,ex,ey,S[q].x1,S[q].y1,S[q].x2,S[q].y2)) return false;
+    }
+    return true;
+  }
   var marks=[];
   for(i=0;i<A.length;i++){
     var o=A[i], mid=o.a.a+o.th/2, w,h;
@@ -572,16 +596,16 @@ function renderFig(f){
     else if(o.a.kind==='x'){ w=12; h=19; }
     else { w=11; h=11; }
     var ok2=false, R0=o.a.r+7;
-    var maxR=o.a.r+(o.th<45?62:34), offs=(o.th>=60)?[0,-o.th/4,o.th/4]:[0], oi;
+    var maxR=o.a.r+(o.th<45?50:34), offs=(o.th>=60)?[0,-o.th/4,o.th/4]:[0], oi;
     for(oi=0;oi<offs.length&&!ok2;oi++){
       var md2=mid+offs[oi];
       for(R0=o.a.r+7;R0<=maxR&&!ok2;R0+=1.5){
         var cx2=o.V[0]+R0*Math.cos(md2*D2R), cy2=o.V[1]-R0*Math.sin(md2*D2R);
         var bx2=[cx2-w/2,cy2-h/2,cx2+w/2,cy2+h/2];
-        if(free(bx2)){
+        if(free(bx2)&&labelOK(o.V,cx2,cy2)){
           boxes.push(bx2); ok2=true;
-          if(o.a.kind==='m') marks.push({sym:o.a.sym,cx:cx2,cy:cy2,box:bx2});
-          else texts.push({t:(o.a.kind==='x'?'x':o.a.deg+'°'),cx:cx2,cy:cy2,box:bx2,cls:(o.a.kind==='x'?'lx':'al'),deg:o.a.deg});
+          if(o.a.kind==='m') marks.push({sym:o.a.sym,cx:cx2,cy:cy2,box:bx2,v:o.V});
+          else texts.push({t:(o.a.kind==='x'?'x':o.a.deg+'°'),cx:cx2,cy:cy2,box:bx2,cls:(o.a.kind==='x'?'lx':'al'),deg:o.a.deg,v:o.V});
         }
       }
     }
@@ -589,7 +613,7 @@ function renderFig(f){
   }
 
   /* 出力 */
-  var out='<svg class="asvg" viewBox="0 0 '+FW+' '+FH+'" role="img" aria-label="角度の図">';
+  var out='<svg class="asvg" viewBox="0 0 '+FW+' '+FH+'" role="img" aria-label="角度の図" data-vs="'+VS.map(function(q){return fx(q[0])+','+fx(q[1]);}).join(';')+'">';
   for(i=0;i<S.length;i++){
     var sx=S[i];
     out+='<line class="sg'+({m:'',e:' ex',b:' bs',p:' pl',ch:' ch'}[sx.c]||'')+'" data-c="'+sx.c+'" x1="'+fx(sx.x1)+'" y1="'+fx(sx.y1)+'" x2="'+fx(sx.x2)+'" y2="'+fx(sx.y2)+'"/>';
@@ -601,11 +625,11 @@ function renderFig(f){
   }
   for(i=0;i<texts.length;i++){
     var tx=texts[i];
-    out+='<text class="'+tx.cls+'" x="'+fx(tx.cx)+'" y="'+fx(tx.cy+(tx.cls==='lx'?6:(tx.cls==='al'?5:5.5)))+'" text-anchor="middle" data-box="'+tx.box.map(fx).join(',')+'"'+(tx.deg!==undefined?' data-deg="'+tx.deg+'"':'')+'>'+tx.t+'</text>';
+    out+='<text class="'+tx.cls+'" x="'+fx(tx.cx)+'" y="'+fx(tx.cy+(tx.cls==='lx'?6:(tx.cls==='al'?5:5.5)))+'" text-anchor="middle" data-box="'+tx.box.map(fx).join(',')+'"'+(tx.deg!==undefined?' data-deg="'+tx.deg+'"':'')+(tx.v?' data-v="'+fx(tx.v[0])+','+fx(tx.v[1])+'"':'')+'>'+tx.t+'</text>';
   }
   for(i=0;i<marks.length;i++){
     var mk=marks[i];
-    out+='<circle class="mk '+(mk.sym==='●'?'f':'o')+'" cx="'+fx(mk.cx)+'" cy="'+fx(mk.cy)+'" r="4.3" data-box="'+mk.box.map(fx).join(',')+'" data-sym="'+mk.sym+'"/>';
+    out+='<circle class="mk '+(mk.sym==='●'?'f':'o')+'" cx="'+fx(mk.cx)+'" cy="'+fx(mk.cy)+'" r="4.3" data-box="'+mk.box.map(fx).join(',')+'" data-sym="'+mk.sym+'" data-v="'+fx(mk.v[0])+','+fx(mk.v[1])+'"/>';
   }
   return out+'</svg>';
 }
@@ -753,7 +777,7 @@ function genExt1(){
 }
 
 /* 1-E：多角形（内角の和・正多角形の内角と外角） */
-var POLY_NAME={4:'四角形',5:'五角形',6:'六角形',8:'八角形',9:'九角形',10:'十角形',12:'十二角形'};
+var POLY_NAME={4:'四角形',5:'五角形',6:'六角形',7:'七角形',8:'八角形',9:'九角形',10:'十角形',11:'十一角形',12:'十二角形'};
 function genPoly(){
   for(var g=0;g<400;g++){
     var kind=pick(['gen','gen','int','ext']), i, p;
@@ -821,10 +845,11 @@ function genKink(){
     addArc(f,Dc.P,Dc.A,Dc.B,vv==='p'?'x':'k',p0);
     var ans=(vv==='p')?p0:(vv==='a'?a:b), LB1='P を通って ℓ（と m）に平行な直線を引く', LB2;
     var steps=function(){
-      var h1=lineHTML('平行線の錯角は等しいので、∠APB は、A の角 '+(vv==='a'?'':a+'° ')+'と B の角 '+(vv==='b'?'':b+'° ')+'をあわせた角になる')+
-             lineHTML('（∠APB ＝ ∠A ＋ ∠B）');
+      var h1=lineHTML('平行線の錯角は等しいので、∠APB は「A の角」と「B の角」をあわせた角になる')+
+             lineHTML('（A の角 = '+(vv==='a'?X:a+'°')+'、B の角 = '+(vv==='b'?X:b+'°')+'、∠APB = '+(vv==='p'?X:p0+'°')+'）')+
+             lineHTML('∠APB ＝ A の角 ＋ B の角');
       var h2;
-      if(vv==='p') h2=lineHTML(X+' = ∠A + ∠B = '+ar(a+'+'+b,p0));
+      if(vv==='p') h2=lineHTML(X+' = A の角 + B の角 = '+ar(a+'+'+b,p0));
       else if(vv==='a') h2=lineHTML(p0+' = '+X+' + '+b)+lineHTML(X+' = '+ar(p0+'-'+b,a));
       else h2=lineHTML(p0+' = '+a+' + '+X)+lineHTML(X+' = '+ar(p0+'-'+a,b));
       return [{lb:LB1,bd:h1},{lb:'あわせた角の式をつくって解く',bd:h2}];
@@ -994,7 +1019,7 @@ function inSec(dd,a,b){
 }
 function secMeasure(a,b){ var th=mod(b-a,360); return th>180?360-th:th; }
 function gen3b(){
-  for(var g=0;g<600;g++){
+  for(var g=0;g<900;g++){
     var s1=randInt(35,145); if(s1>=82&&s1<=98) continue;
     var aI=randInt(20,70), bI=randInt(20,70), cI=180-aI-bI; if(cI<30) continue;
     var sg=pick([1,-1]), A0=[0,1], dAB=360-s1;
@@ -1003,16 +1028,19 @@ function gen3b(){
     var dAC=mod(dAB+sg*aI,360), dBC=mod(dBA-sg*bI,360);
     var cX=isect(A0,dAC,B0,dBC); if(!cX||cX.s<=0||cX.t<=0) continue;
     var C0=cX.p; if(C0[1]<0.2||C0[1]>0.8) continue;
-    /* ℓ の側：A から出る半直線で、AC との小さい角のあいだに AB が入らないほう */
-    var rA=null,rB=null,r;
-    [0,180].forEach(function(rr){ if(rA===null&&!inSec(dAB,rr,dAC)&&Math.sin(dAC*D2R)<0) rA=rr; });
-    [0,180].forEach(function(rr){ if(rB===null&&!inSec(dBA,rr,dBC)&&Math.sin(dBC*D2R)>0) rB=rr; });
+    /* A のほう：ℓ の半直線のうち、AC との小さい角のあいだに AB が入らないほう。
+       B のほう：同じ側（同傍内角の形）か、反対側（錯角の形：AC と BA をはさむ大きい角）か */
+    var rA=null,rB=null;
+    [0,180].forEach(function(rr){ if(rA===null&&!inSec(dAB,rr,dAC)) rA=rr; });
+    [0,180].forEach(function(rr){ if(rB===null&&!inSec(dBA,rr,dBC)) rB=rr; });
     if(rA===null||rB===null) continue;
-    var lA2=Math.round(secMeasure(rA,dAC)), mB2=Math.round(secMeasure(rB,dBC));
+    var alt=(rnd(2)===0), rB2=alt?(rB===0?180:0):rB;
+    if(alt&&!inSec(dBA,rB2,dBC)) continue;
+    var lA2=Math.round(secMeasure(rA,dAC)), mB2=Math.round(secMeasure(rB2,dBC));
     if(lA2<15||lA2>165||mB2<15||mB2>165) continue;
-    var phiA=lA2+aI, phiB=mB2+bI, same=(rA===rB);
-    if(same?(phiA+phiB!==180):(phiA!==phiB)) continue;
-    if(phiA>=175||phiB>=175) continue;
+    var phiA=lA2+aI, phiB=alt?(mB2-bI):(mB2+bI);
+    if(alt?(phiA!==phiB):(phiA+phiB!==180)) continue;
+    if(phiA>=175||phiB>=175||phiB<=0) continue;
     var Dc=xform({A:A0,B:B0,C:C0},0,false);
     var xs=[Dc.A[0],Dc.B[0],Dc.C[0]], xl=Math.min.apply(null,xs)-0.4, xr=Math.max.apply(null,xs)+0.4;
     if(xr-xl<2.0){ var md=(xl+xr)/2; xl=md-1.0; xr=md+1.0; }
@@ -1022,43 +1050,54 @@ function gen3b(){
     addSeg(f,[xl,1],[xr,1],'p'); addSeg(f,[xl,0],[xr,0],'p');
     Dc['ℓ']=[xr,1]; Dc['m']=[xr,0]; f.pts=Dc; f.vl=['A','B','C','ℓ','m'];
     addArc(f,Dc.A,Dc.B,Dc.C,xv==='aI'?'x':'k',aI);
-    addArc(f,Dc.B,Dc.A,Dc.C,xv==='bI'?'x':'k',bI);
+    addArc(f,Dc.B,Dc.A,Dc.C,xv==='bI'?'x':'k',bI,alt?{r:14}:undefined);
     addArc(f,Dc.A,[Dc.A[0]+(rA===0?1:-1),Dc.A[1]],Dc.C,xv==='lA2'?'x':'k',lA2);
-    addArc(f,Dc.B,[Dc.B[0]+(rB===0?1:-1),Dc.B[1]],Dc.C,xv==='mB2'?'x':'k',mB2);
+    addArc(f,Dc.B,[Dc.B[0]+(rB2===0?1:-1),Dc.B[1]],Dc.C,xv==='mB2'?'x':'k',mB2,alt?{r:36}:undefined);
     var ans=vals[xv];
     var steps=function(){
-      var st=[];
-      var fA=function(){ return 'A のところ：∠x と ∠A をあわせた角が、ℓ と AB のつくる角'; };
-      function para(phi){ return same?{lb:'ℓ // m なので、同傍内角の和は 180°（m と AB のつくる角と、ℓ と AB のつくる角）',v:180-phi,e:'180-'+phi}
-                                      :{lb:'ℓ // m なので、錯角は等しい（ℓ と AB のつくる角 ＝ m と AB のつくる角）',v:phi,e:null}; }
-      var q;
-      if(xv==='lA2'){
-        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML('m と AB のつくる角 = '+ar(bI+'+'+mB2,phiB))});
-        q=para(phiB); st.push({lb:q.lb,bd:lineHTML('ℓ と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiA+'°'))});
-        st.push({lb:'A のところ：∠x と ∠A をあわせた角が、ℓ と AB のつくる角',bd:lineHTML(phiA+' = '+X+' + '+aI)+lineHTML(X+' = '+ar(phiA+'-'+aI,lA2))});
-      }else if(xv==='mB2'){
-        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML('ℓ と AB のつくる角 = '+ar(aI+'+'+lA2,phiA))});
-        q=para(phiA); st.push({lb:q.lb,bd:lineHTML('m と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiB+'°'))});
-        st.push({lb:'B のところ：∠x と ∠B をあわせた角が、m と AB のつくる角',bd:lineHTML(phiB+' = '+X+' + '+bI)+lineHTML(X+' = '+ar(phiB+'-'+bI,mB2))});
-      }else if(xv==='aI'){
-        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML('m と AB のつくる角 = '+ar(bI+'+'+mB2,phiB))});
-        q=para(phiB); st.push({lb:q.lb,bd:lineHTML('ℓ と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiA+'°'))});
-        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML(phiA+' = '+X+' + '+lA2)+lineHTML(X+' = '+ar(phiA+'-'+lA2,aI))});
+      var st=[], LA='ℓ と AB のつくる角', LB=alt?'m と BA のつくる角':'m と AB のつくる角';
+      function v(k){ return k===xv?X:vals[k]; }
+      var aSide=(xv==='aI'||xv==='lA2');
+      var stA=function(){
+        return {lb:'A のところ：「'+LA+'」は、∠BAC と「ℓ と AC のつくる角」をあわせた角',
+          bd:lineHTML(aSide?(phiA+' = '+v('aI')+' + '+v('lA2')):(LA+' = '+ar(aI+'+'+lA2,phiA)))};
+      };
+      var stB=function(){
+        var bd;
+        bd=lineHTML(alt?(LB+' = '+ar(mB2+'-'+bI,phiB)):(LB+' = '+ar(bI+'+'+mB2,phiB)));
+        return {lb:alt?'B のところ：「m と BC のつくる角」は、「'+LB+'」に ∠ABC をたした角':'B のところ：「'+LB+'」は、∠ABC と「m と BC のつくる角」をあわせた角',bd:bd};
+      };
+      var stP=function(){
+        if(alt) return {lb:'ℓ // m なので、錯角は等しい',bd:lineHTML((aSide?LA:LB)+' = '+phiA+'°')};
+        return {lb:'ℓ // m なので、同傍内角の和は 180°',bd:lineHTML(aSide?(LA+' = '+ar('180-'+phiB,phiA)):(LB+' = '+ar('180-'+phiA,phiB)))};
+      };
+      var fin;
+      if(aSide){
+        st.push(stB()); st.push(stP());
+        st.push({lb:'A のところの式から、求める角を出す',bd:lineHTML(X+' = '+(xv==='lA2'?ar(phiA+'-'+aI,lA2):ar(phiA+'-'+lA2,aI)))});
       }else{
-        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML('ℓ と AB のつくる角 = '+ar(aI+'+'+lA2,phiA))});
-        q=para(phiA); st.push({lb:q.lb,bd:lineHTML('m と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiB+'°'))});
-        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML(phiB+' = '+X+' + '+mB2)+lineHTML(X+' = '+ar(phiB+'-'+mB2,bI))});
+        st.push(stA()); st.push(stP());
+        var xb;
+        if(!alt) xb=(xv==='mB2')?ar(phiB+'-'+bI,mB2):ar(phiB+'-'+mB2,bI);
+        else xb=(xv==='mB2')?ar(phiB+'+'+bI,mB2):ar(mB2+'-'+phiB,bI);
+        st.push({lb:'B のところの式から、求める角を出す',bd:lineHTML(X+' = '+xb)});
+      }
+      if(!alt){
+        var rest=(xv==='lA2')?ar('180-'+aI+'-'+bI+'-'+mB2,lA2):(xv==='mB2')?ar('180-'+aI+'-'+bI+'-'+lA2,mB2):(xv==='aI')?ar('180-'+bI+'-'+lA2+'-'+mB2,aI):ar('180-'+aI+'-'+lA2+'-'+mB2,bI);
+        st.push({lb:'別の考え方：C を通って ℓ・m に平行な線を引く',
+          bd:lineHTML('錯角から　∠ACB ＝「ℓ と AC のつくる角」＋「m と BC のつくる角」')+lineHTML('∠ACB ＝ 180° − ∠BAC − ∠ABC なので')+
+             lineHTML(v('lA2')+' + '+v('mB2')+' = 180 − '+v('aI')+' − '+v('bI'))+lineHTML(X+' = '+rest)});
       }
       return st;
     };
-    var p=mkFig(3,'L3b',{aI:aI,bI:bI,lA2:lA2,mB2:mB2,xv:xv,same:same},f,'ℓ // m で、三角形 ABC の頂点 A は ℓ 上、B は m 上にあります。∠'+X+' の大きさを求めなさい。',ans,steps);
+    var p=mkFig(3,'L3b',{aI:aI,bI:bI,lA2:lA2,mB2:mB2,xv:xv,same:!alt},f,'ℓ // m で、三角形 ABC の頂点 A は ℓ 上、B は m 上にあります。∠'+X+' の大きさを求めなさい。',ans,steps);
     if(p) return p;
   }
 }
 /* 3-C：三角形が2つ重なる形（BE と CD が P で交わる） */
 function gen3c(){
   for(var g=0;g<500;g++){
-    var a=randInt(30,85), b1=randInt(14,48), c1=randInt(14,48);
+    var a=randInt(36,72), b1=randInt(24,40), c1=randInt(24,40);
     var bB=b1+randInt(12,40), cC=180-a-bB;
     if(cC<c1+12||cC>110||bB>110) continue;
     var T0=triDict(a,bB,cC), A0=T0.A, B0=T0.B, C0=T0.C;
@@ -1066,7 +1105,7 @@ function gen3c(){
     var eI=isect(B0,dBE,A0,dirOf(A0,C0)), dI=isect(C0,dCD,A0,dirOf(A0,B0)), pI=isect(B0,dBE,C0,dCD);
     if(!eI||!dI||!pI) continue;
     if(dst(pI.p,eI.p)<0.2||dst(pI.p,dI.p)<0.2||dst(pI.p,B0)<0.22||dst(pI.p,C0)<0.22) continue;
-    if(dst(dI.p,A0)<0.15||dst(eI.p,A0)<0.15||dst(dI.p,B0)<0.15||dst(eI.p,C0)<0.15) continue;
+    if(dst(dI.p,A0)<0.3||dst(eI.p,A0)<0.3||dst(dI.p,B0)<0.3||dst(eI.p,C0)<0.3) continue;
     var Dc=xform({A:A0,B:B0,C:C0,D:dI.p,E:eI.p,P:pI.p},randInt(-15,15),rnd(2)==1);
     var w=a+b1+c1, vals={P:w,A:a,B1:b1,C1:c1}, xv=pick(['P','A','B1','C1']);
     var f=newFig();
@@ -1239,10 +1278,12 @@ function ptInQuad(q,P0,Q,R0,S){
   return true;
 }
 function gen5a(fa,fc){
+  /* 5回に1回は、実際のテストと同じ ∠DAB = 70°・∠BCD = 80°（∠B は変える） */
+  var tst=(fa===undefined&&fc===undefined&&Math.random()<0.2);
   for(var g=0;g<1500;g++){
-    var al=(fa!==undefined)?fa:randInt(40,100), ga=(fc!==undefined)?fc:randInt(40,130);
+    var al=(fa!==undefined)?fa:(tst?70:randInt(40,100)), ga=(fc!==undefined)?fc:(tst?80:randInt(40,130));
     if((al+ga)%2!==0) continue;
-    var hiB=Math.min(164-ga,164-al); if(hiB<50) continue;
+    var hiB=Math.min(152-ga,152-al); if(hiB<50) continue;
     var bb=randInt(50,hiB), dd=360-al-bb-ga;
     if(dd<40||dd>160) continue;
     /* 頂点は A→B→C→D の反時計回り */
@@ -1258,8 +1299,8 @@ function gen5a(fa,fc){
     if(!gI||gI.s<=0||gI.t<=0) continue;
     var G0=gI.p, diam=Math.max(dst(A0,C0),dst(B0,D0));
     if(!ptInQuad(G0,A0,B0,C0,D0)) continue;
-    if(dst(E0,B0)>3.6*diam||dst(F0,B0)>3.6*diam) continue;
-    if(dst(G0,A0)<0.15*diam||dst(G0,B0)<0.15*diam||dst(G0,C0)<0.15*diam||dst(G0,D0)<0.15*diam) continue;
+    if(dst(E0,B0)>2.2*diam||dst(F0,B0)>2.2*diam) continue;
+    if(dst(G0,A0)<0.4*diam||dst(G0,C0)<0.4*diam||dst(G0,B0)<0.2*diam||dst(G0,D0)<0.2*diam) continue;
     if(dst(E0,A0)<0.25*diam||dst(E0,D0)<0.25*diam||dst(F0,D0)<0.25*diam||dst(F0,C0)<0.25*diam) continue;
     /* E が上・F が右になるように回す（だめなら鏡うつし） */
     var cen=[(A0[0]+B0[0]+C0[0]+D0[0])/4,(A0[1]+B0[1]+C0[1]+D0[1])/4], Dc=null, mm;
@@ -1270,20 +1311,25 @@ function gen5a(fa,fc){
       if(T2.F[0]>T2.O[0]+0.2*diam&&T2.E[1]>Math.max(T2.A[1],T2.D[1])&&T2.F[0]>Math.max(T2.C[0],T2.D[0])) Dc=T2;
     }
     if(!Dc) continue;
-    var f=newFig();
-    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.D,'m'); addSeg(f,Dc.D,Dc.A,'m');
-    addSeg(f,Dc.A,Dc.E,'e'); addSeg(f,Dc.D,Dc.E,'e'); addSeg(f,Dc.D,Dc.F,'e'); addSeg(f,Dc.C,Dc.F,'e');
-    addSeg(f,Dc.E,Dc.G,'b'); addSeg(f,Dc.F,Dc.G,'b');
-    f.pts=Dc; f.vl=['A','B','C','D','E','F','G'];
-    addArc(f,Dc.A,Dc.D,Dc.B,'k',al);
-    addArc(f,Dc.C,Dc.B,Dc.D,'k',ga);
-    halves(f,Dc.E,Dc.B,Dc.G,Dc.C,'●','g1',20);
-    halves(f,Dc.F,Dc.A,Dc.G,Dc.B,'○','g2',20);
-    addArc(f,Dc.G,Dc.E,Dc.F,'x',180-(al+ga)/2);
+    var mkf=function(withMarks){
+      var f=newFig();
+      addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.D,'m'); addSeg(f,Dc.D,Dc.A,'m');
+      addSeg(f,Dc.A,Dc.E,'e'); addSeg(f,Dc.D,Dc.E,'e'); addSeg(f,Dc.D,Dc.F,'e'); addSeg(f,Dc.C,Dc.F,'e');
+      addSeg(f,Dc.E,Dc.G,'b'); addSeg(f,Dc.F,Dc.G,'b');
+      f.pts=Dc; f.vl=['A','B','C','D','E','F','G'];
+      addArc(f,Dc.A,Dc.D,Dc.B,'k',al,{r:14});
+      addArc(f,Dc.C,Dc.B,Dc.D,'k',ga,{r:14});
+      if(withMarks){
+        halves(f,Dc.E,Dc.B,Dc.G,Dc.C,'●','g1',14);
+        halves(f,Dc.F,Dc.A,Dc.G,Dc.B,'○','g2',14);
+      }
+      addArc(f,Dc.G,Dc.E,Dc.F,'x',180-(al+ga)/2,{r:14});
+      return f;
+    };
     var ans=180-(al+ga)/2, hh=(360-al-ga)/2;
     var steps=function(){
       return [
-        {lb:'三角形 EBC と 三角形 FAB の内角の和から、● と ○ を ∠B で表す',
+        {lb:'∠BEG ＝ ∠GEC を ●、∠AFG ＝ ∠GFB を ○ とおく（二等分線なので等しい）。三角形 EBC と 三角形 FAB の内角の和から、● と ○ を ∠B で表す',
          bd:lineHTML('三角形 EBC：2● = 180° − ∠B − '+ga+'°　（∠BEC = 2●）')+lineHTML('三角形 FAB：2○ = 180° − '+al+'° − ∠B　（∠AFB = 2○）')+
             lineHTML('たして　2● + 2○ = 360° − '+al+'° − '+ga+'° − 2 × ∠B')+
             lineHTML('● + ○ = '+ar('(360-'+al+'-'+ga+')/2',hh)+'° − ∠B')},
@@ -1291,8 +1337,8 @@ function gen5a(fa,fc){
          bd:lineHTML('∠EGF = ∠B + ● + ○ = ∠B + ('+hh+'° − ∠B)　→　∠B は消える')+lineHTML(X+' = '+ar('180-('+al+'+'+ga+')/2',ans))}
       ];
     };
-    var txt='四角形 ABCD で、BA と CD の延長の交点を E、AD と BC の延長の交点を F とします。∠BEC の二等分線と ∠AFB の二等分線の交点を G とします。∠DAB = '+al+'°、∠BCD = '+ga+'° のとき、∠'+X+'（= ∠EGF）の大きさを求めなさい。同じ印の角は等しい角です。';
-    var p=mkFig(5,'L5a',{al:al,ga:ga,bb:bb,dd:dd},f,txt,ans,steps);
+    var txt='四角形 ABCD で、BA と CD の延長の交点を E、AD と BC の延長の交点を F とします。∠BEC の二等分線と ∠AFB の二等分線の交点を G とします。∠DAB = '+al+'°、∠BCD = '+ga+'° のとき、∠'+X+'（= ∠EGF）の大きさを求めなさい。';
+    var p=mkFig(5,'L5a',{al:al,ga:ga,bb:bb,dd:dd},mkf(false),txt,ans,steps);
     if(p) return p;
   }
 }
@@ -1434,7 +1480,7 @@ function genT4(){
   var t=rnd(4), m,v;
   if(t===0){
     m=randInt(4,10); v=(m-2)*180;
-    return tp('T4',{m:m},POLY_NAME[m]===undefined?(m+'角形の内角の和は？'):(POLY_NAME[m]+'の内角の和は？'),v,function(){return [{lb:'n角形の内角の和は (n − 2) × 180°',bd:lineHTML(ar('('+m+'-2)*180',v))}];});
+    return tp('T4',{m:m},POLY_NAME[m]+'の内角の和は？',v,function(){return [{lb:'n角形の内角の和は (n − 2) × 180°',bd:lineHTML(ar('('+m+'-2)*180',v))}];});
   }
   if(t===1){
     m=pick([5,6,8,9,10,12]); v=(m-2)*180/m;
