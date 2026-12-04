@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#6d28d9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="角度ドリル">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>角度ドリル</title>
+<style>
+:root{
+  --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --sub:#64748b; --line:#e2e8f0;
+  --blue:#6d28d9; --blue-d:#5b21b6; --blue-l:#f5f3ff; --blue-ring:rgba(109,40,217,.18);
+  --orange:#ea580c; --green:#16a34a; --red:#dc2626;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  background:var(--bg); color:var(--ink);
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column; overflow:hidden;
+  touch-action:manipulation; overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font:inherit}
+
+/* ===== error banner ===== */
+#errbar{display:none;background:var(--red);color:#fff;padding:10px 14px;font-size:13px;
+  white-space:pre-wrap;word-break:break-all;line-height:1.5;flex:none}
+
+/* ===== header ===== */
+header{
+  flex:none; background:var(--blue); color:#fff;
+  padding:calc(10px + var(--safe-t)) calc(14px + var(--safe-r)) 10px calc(14px + var(--safe-l));
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  box-shadow:0 1px 4px rgba(15,23,42,.18);
+}
+header h1{font-size:16px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.hdr-spacer{flex:1}
+.btn{border-radius:999px;padding:7px 15px;font-size:14px;font-weight:700;white-space:nowrap;
+  transition:transform .08s, background .15s}
+.btn:active{transform:scale(.95)}
+.btn-w{background:#fff;color:var(--blue)}
+.btn-g{background:rgba(255,255,255,.22);color:#fff}
+.btn-g.on{background:#fbbf24;color:#432c00}
+
+/* ===== status strip ===== */
+.status{
+  flex:none; background:#fff; border-bottom:1px solid var(--line);
+  padding:8px calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l));
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px;
+}
+.lv{font-weight:800;font-size:15px;color:var(--blue);white-space:nowrap}
+.lv small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+.win{display:flex;gap:4px}
+.win i{width:16px;height:16px;border-radius:5px;background:#e2e8f0;display:block}
+.win i.o{background:var(--green)}
+.win i.x{background:var(--red)}
+.status .msg{color:var(--sub);font-weight:600}
+.status .reset{margin-left:auto;font-size:12px;color:var(--sub);text-decoration:underline}
+
+/* ===== layout ===== */
+main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));min-height:0}
+.left{width:400px;flex:none;display:flex;flex-direction:column;gap:12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.right{flex:1;min-width:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+@media (max-width:860px){ .left{width:350px} }
+@media (max-width:700px){
+  main{flex-direction:column}
+  .left{width:auto;flex:none;overflow:visible}
+  .right{min-height:300px}
+}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:11px;font-weight:800;color:var(--sub);letter-spacing:.12em;margin-bottom:10px}
+.card h2.h-ans{margin-top:16px}
+
+/* ===== math ===== */
+.math{font-family:"Times New Roman",Times,serif;font-size:26px;line-height:1.75}
+.math i{font-style:italic}
+.qbox{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;min-height:96px;
+  display:flex;align-items:center;transition:background .15s}
+.qbox.okflash{background:#dcfce7}
+.qwrap{width:100%}
+.qeq{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
+.qeq.sm{font-size:21px}
+.qask{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  font-size:14px;line-height:1.7;color:var(--sub);margin-top:7px;white-space:normal}
+.qask:empty{display:none}
+.qask b{color:var(--ink)}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .2em;line-height:1.2;font-size:.92em}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 .28em}
+.frac>span:last-child{padding:0 .28em}
+.asvg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;max-height:44vh}
+.asvg .sg{stroke:#334155;stroke-width:2;stroke-linecap:round;fill:none}
+.asvg .sg.ex{stroke:#64748b;stroke-width:1.6;stroke-dasharray:5 4}
+.asvg .sg.bs{stroke:#6d28d9;stroke-width:1.8;stroke-dasharray:6 3}
+.asvg .sg.pl{stroke-width:1.8}
+.asvg .sg.ch{stroke-width:1.4}
+.asvg .ar{fill:none;stroke-width:1.8}
+.asvg .ar.k{stroke:#5b21b6}
+.asvg .ar.x{stroke:#ea580c;stroke-width:2.4}
+.asvg .ar.m{stroke:#334155;stroke-width:1.5}
+.asvg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.asvg .al{font:700 14px -apple-system,"Hiragino Sans",sans-serif;fill:#5b21b6}
+.asvg .lx{font:italic 700 18px "Times New Roman",serif;fill:#ea580c}
+.asvg .vt{font:700 16px "Times New Roman",serif;fill:#0f172a}
+.asvg .vt.it{font-style:italic}
+.asvg .mk{stroke:#334155;stroke-width:1.5}
+.asvg .mk.f{fill:#334155}
+.asvg .mk.o{fill:#fff}
+.qeq.txt{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:20px;line-height:1.65;font-weight:600}
+
+/* ===== answer ===== */
+.ansrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;margin-bottom:6px;min-height:46px}
+.albl{font-family:"Times New Roman",Times,serif;font-size:22px;white-space:nowrap}
+.albl i{font-style:italic}
+.albl small{font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:13px;color:var(--sub)}
+.anote{font-size:11.5px;color:var(--sub);margin-bottom:10px;min-height:1em}
+.fld{display:inline-flex;align-items:center;gap:3px}
+.fld .sg{display:none;font-size:24px;font-weight:700;font-family:"Times New Roman",Times,serif}
+.fld .sg.neg{display:inline}
+.fld .stk{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fld input{width:74px;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 4px;
+  text-align:center;font-size:22px;font-weight:700;outline:none;background:#fff;color:var(--ink);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.fld input.active{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 3px var(--blue-ring)}
+.fld .bar{display:none;height:2.5px;width:100%;background:var(--ink);border-radius:2px}
+.fld.isfrac .bar{display:block}
+.fld.isfrac input{width:62px;padding:5px 3px}
+.fld .in-d{display:none}
+.fld.isfrac .in-d{display:block}
+
+/* ===== テンキー ===== */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pad button{height:54px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;
+  font-size:25px;font-weight:700;color:var(--ink);transition:transform .06s,background .12s;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.pad button:active{transform:scale(.94);background:#e2e8f0}
+.pad .k-c{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-size:22px}
+.pad .k-c:active{background:#fee2e2}
+.pad .k-b{background:#f1f5f9;font-size:22px;color:var(--sub)}
+.pad button.off{opacity:.32;pointer-events:none}
+
+.btn-check{width:100%;background:var(--orange);color:#fff;padding:14px;border-radius:14px;
+  font-size:17px;font-weight:800;box-shadow:0 4px 12px rgba(234,88,12,.3)}
+.btn-check:active{transform:scale(.97)}
+.btn-check:disabled{background:#cbd5e1;box-shadow:none;color:#fff}
+.btn-check.arrow{font-size:34px;line-height:1;padding:12px}
+.btn-next{width:100%;background:var(--blue);color:#fff;padding:14px;border-radius:14px;
+  font-size:17px;font-weight:800;margin-top:10px;box-shadow:0 4px 12px rgba(109,40,217,.28)}
+.btn-next:active{transform:scale(.97)}
+
+.result{margin-top:12px;padding:12px;border-radius:12px;text-align:center;font-weight:800;font-size:16px}
+.result.ok{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.result.ng{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.result .math{font-size:20px;font-weight:700}
+
+/* ===== solution ===== */
+.sol{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.sol.show{display:block}
+.sol h3{font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.1em;margin-bottom:10px}
+.step{margin-bottom:12px}
+.step .lb{font-size:12.5px;font-weight:700;color:var(--blue-d);margin-bottom:5px}
+.step .bd{font-family:"Times New Roman",Times,serif;font-size:17.5px;line-height:1.8;
+  background:#f8fafc;border-radius:9px;padding:9px 12px;overflow-wrap:anywhere}
+.step .bd .line{white-space:normal}
+.step .qgr{margin:2px 0 6px}
+.warn{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-size:13.5px;
+  line-height:1.7;white-space:normal!important;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;
+  border-radius:8px;padding:8px 10px;margin-top:4px}
+.sol-toggle{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px;
+  font-size:13px;font-weight:700;color:var(--sub);background:#f8fafc}
+
+/* ===== 計算トレーニング ===== */
+.tp h3{font-size:18px;font-weight:800;color:var(--blue-d);margin-bottom:8px}
+.tp p{font-size:14px;line-height:1.7;color:var(--sub);margin-bottom:10px}
+.tp ul{margin:0 0 12px 18px;font-size:13.5px;line-height:1.7;color:var(--sub)}
+.tp .rec{display:flex;gap:10px;margin:12px 0}
+.tp .rec div{flex:1;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+  font-size:11.5px;color:var(--sub);font-weight:700}
+.tp .rec b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tp .big{font-size:44px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;line-height:1.1}
+.tp .newbest{display:inline-block;background:#fbbf24;color:#432c00;font-weight:800;font-size:13px;
+  border-radius:999px;padding:3px 12px;margin:6px 0}
+.tp .diff{font-size:14px;font-weight:700;margin:8px 0}
+.tp .diff.fast{color:#15803d}.tp .diff.slow{color:#b45309}
+.tp .wi{border:1px solid #fecaca;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.tp .wi .q{font-family:"Times New Roman",Times,serif;font-size:22px;line-height:1.7}
+.tp .wi .q .qask{font-size:12.5px;margin-top:2px}
+.tp .wi .ans{font-size:13.5px;margin:4px 0 8px;color:var(--ink)}
+.tp .wi .ans .bad{color:#b91c1c;font-weight:700}
+.tp .wi .ans .good{color:#15803d;font-weight:700}
+.tp .wi .math{font-size:19px}
+
+/* ===== canvas ===== */
+.pad-label{position:absolute;top:8px;left:14px;right:220px;color:#cbd5e1;font-size:12px;
+  pointer-events:none;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canvas-tools{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px}
+.ctool{border:1px solid var(--line);background:rgba(255,255,255,.92);border-radius:10px;
+  padding:7px 12px;font-size:13px;font-weight:700;color:var(--sub);
+  box-shadow:0 1px 3px rgba(15,23,42,.08);-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none}
+.ctool:active{background:#e2e8f0}
+.ctool.undo{display:none;color:var(--blue-d);border-color:#ddd6fe;background:var(--blue-l)}
+.ctool.undo.on{display:block}
+#canvas{
+  display:block;width:100%;height:100%;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background-image:linear-gradient(#eef2f7 1px,transparent 1px),linear-gradient(90deg,#eef2f7 1px,transparent 1px);
+  background-size:24px 24px;
+}
+/* 縦向きで高さが足りない iPad（768×1024 など）は、テンキーとグラフを少し小さくして「答え合わせ」まで届かせる */
+@media (orientation:portrait) and (max-height:1100px){
+  .pad button{height:48px}
+  .pad{gap:6px;margin-bottom:10px}
+  .qask{font-size:13px;line-height:1.55}
+  .asvg{max-width:320px}
+  .card{padding:14px}
+  .anote{margin-bottom:6px}
+  .qbox{padding:6px 8px;min-height:80px}
+  .card h2{margin-bottom:6px}
+  .card h2.h-ans{margin-top:10px}
+  .qask{margin-top:4px}
+}
+/* iPad を横向きに使うとき（高さが足りない）は、左に問題・右に答え欄とテンキーの2列にして、
+   スクロールなしで「→／答え合わせ」まで届くようにする */
+@media (min-width:900px) and (orientation:landscape){
+  .left{width:660px}
+  #play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+  .card h2.h-ans{margin-top:0}
+  .asvg{max-height:none}
+}
+</style>
+</head>
+<body>
+
+<div id="errbar"></div>
+
+<header>
+  <h1>角度ドリル</h1>
+  <!-- 「角の暗算」は出題モードの切り替え（レベル判定には影響しない） -->
+  <button class="btn btn-g" id="btn-train-mode" type="button">角の暗算</button>
+  <div class="hdr-spacer"></div>
+  <button class="btn btn-w" id="btn-skip" type="button">スキップ</button>
+</header>
+
+<div class="status">
+  <div class="lv" id="lv">Level 1<small>式の変形</small></div>
+  <div class="win" id="win"></div>
+  <div class="msg" id="msg"></div>
+  <button class="reset" id="btn-reset" type="button">進捗をリセット</button>
+</div>
+
+<main>
+  <div class="left">
+    <div class="card">
+
+      <div id="play">
+       <div class="pq">
+        <h2>問題</h2>
+        <div class="qbox math" id="qbox"></div>
+       </div>
+       <div class="pa">
+        <h2 class="h-ans">答えを入力</h2>
+
+        <!-- 入力欄はすべて readonly。iOS ではソフトキーボードが出ないため、
+             値はすべて下のテンキーから入れる -->
+        <div class="ansrow" id="ansrow"></div>
+        <div class="anote" id="anote"></div>
+
+        <div class="pad" id="pad">
+          <button type="button" data-k="7">7</button>
+          <button type="button" data-k="8">8</button>
+          <button type="button" data-k="9">9</button>
+          <button type="button" data-k="4">4</button>
+          <button type="button" data-k="5">5</button>
+          <button type="button" data-k="6">6</button>
+          <button type="button" data-k="1">1</button>
+          <button type="button" data-k="2">2</button>
+          <button type="button" data-k="3">3</button>
+          <button type="button" data-k="C" class="k-c">C</button>
+          <button type="button" data-k="0">0</button>
+          <button type="button" data-k="B" class="k-b">⌫</button>
+        </div>
+
+        <button class="btn-check" id="btn-check" type="button">答え合わせ</button>
+        <button class="btn-next" id="btn-next" type="button" style="display:none">次の問題へ</button>
+
+        <div class="result" id="result" style="display:none"></div>
+        <button class="sol-toggle" id="btn-sol" type="button" style="display:none">解き方を見る</button>
+        <div class="sol" id="sol"><h3>解き方</h3><div id="sol-body"></div></div>
+       </div>
+      </div>
+
+      <div class="tp" id="train-panel" style="display:none"></div>
+
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="pad-label">✍️ 計算メモ（Apple Pencil / 指）</div>
+    <div class="canvas-tools">
+      <button class="ctool undo" id="btn-undo" type="button">↩ 元に戻す</button>
+      <button class="ctool" id="btn-clear" type="button">メモを消す</button>
+    </div>
+    <canvas id="canvas"></canvas>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   自己診断：どんなエラーでも画面に出す（iPadでは devtools が無いため）
+   ============================================================ */
+(function(){
+  function show(t){
+    var b=document.getElementById('errbar');
+    if(!b) return;
+    b.style.display='block';
+    b.textContent='⚠ エラー: '+t;
+  }
+  window.addEventListener('error',function(e){
+    show((e.message||'unknown')+'  @'+(e.filename||'')+':'+(e.lineno||0));
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    show('Promise: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)));
+  });
+})();
+
+(function(){
+'use strict';
+
+/*GEN-START*/
+/* ============================================================
+   小道具（DOM に触らない部分。検証スクリプトはこの範囲だけを取り出して動かす）
+   ============================================================ */
+var rnd=function(n){return Math.floor(Math.random()*n);};
+var randInt=function(a,b){return a+rnd(b-a+1);};
+var pick=function(a){return a[rnd(a.length)];};
+function shuf(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1),t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+
+var X='<i>x</i>';
+function n(v){ return v<0 ? '−'+Math.abs(v) : ''+v; }
+function frac(a,b){ return '<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>'; }
+function lineHTML(s){ return '<div class="line">'+s+'</div>'; }
+/* ASCII の式（* / + - ( )）を表示用にする */
+function dispExpr(e){
+  return e.replace(/([0-9\)])-/g,'$1 − ').replace(/-/g,'−').replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ');
+}
+/* 整数の計算を1か所だけで書く。式と答えを data 属性に持たせ、検証スクリプトが別に計算し直して照合する */
+function ar(e,v){
+  return '<span class="ar" data-e="'+e+'" data-v="'+v+'">'+dispExpr(e)+' = '+n(v)+'</span>';
+}
+/* ---- 有理数（採点は整数だけだが、ichiji と同じ作りにそろえてある） ---- */
+function R(a,b){
+  if(b===undefined) b=1;
+  if(b<0){a=-a;b=-b;}
+  var g=gcd(a,b);
+  return {n:a/g,d:b/g};
+}
+function req(p,q){return p.n===q.n&&p.d===q.d;}
+function rhtml(r){ return r.d===1 ? n(r.n) : (r.n<0?'−':'')+frac(Math.abs(r.n),r.d); }
+
+/* ---- 問題・答え欄の部品 ---- */
+function wrapQ(body,ask,sm){
+  return '<div class="qwrap"><div class="qeq'+(sm?' sm':'')+'">'+body+'</div><div class="qask">'+(ask||'')+'</div></div>';
+}
+function wrapG(svg,ask){ return '<div class="qwrap"><div class="qgr">'+svg+'</div><div class="qask">'+(ask||'')+'</div></div>'; }
+function FL(h){ return {t:'l',h:h}; }
+function FF(frac,maxd){ return {t:'f',frac:!!frac,maxd:maxd||2}; }
+function ANS(unit){ return [FL(X+' ='),FF(false,4),FL(unit||'°')]; }
+
+/* ============================================================
+   幾何の道具（座標は数学の向き：x 右・y 上、角度は度で反時計回り）
+   ============================================================ */
+var D2R=Math.PI/180;
+function mod(a,m){ a=a%m; return a<0?a+m:a; }
+function U(d){ return [Math.cos(d*D2R),Math.sin(d*D2R)]; }
+function dirOf(P0,Q){ return mod(Math.atan2(Q[1]-P0[1],Q[0]-P0[0])/D2R,360); }
+function mv(P0,d,r){ var u=U(d); return [P0[0]+r*u[0],P0[1]+r*u[1]]; }
+function dst(P0,Q){ return Math.hypot(Q[0]-P0[0],Q[1]-P0[1]); }
+/* 2直線 P+s*u(d1) と Q+t*u(d2) の交点（平行なら null） */
+function isect(P0,d1,Q,d2){
+  var a=U(d1),b=U(d2),den=a[0]*b[1]-a[1]*b[0];
+  if(Math.abs(den)<1e-9) return null;
+  var s=((Q[0]-P0[0])*b[1]-(Q[1]-P0[1])*b[0])/den;
+  var t=((Q[0]-P0[0])*a[1]-(Q[1]-P0[1])*a[0])/den;
+  return {p:[P0[0]+s*a[0],P0[1]+s*a[1]],s:s,t:t};
+}
+/* 頂点 V から P・Q を見る2本の半直線がつくる小さいほうの角の、二等分線の向き */
+function midDir(V,P0,Q){
+  var a=dirOf(V,P0),b=dirOf(V,Q),th=mod(b-a,360);
+  if(th>180){ var t=a; a=b; b=t; th=360-th; }
+  return mod(a+th/2,360);
+}
+/* 点の辞書を、鏡うつし（左右）してから rot 度まわす */
+function xform(Dc,rot,mir){
+  var o={},c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),k;
+  for(k in Dc){ var x=Dc[k][0],y=Dc[k][1]; if(mir) x=-x; o[k]=[x*c-y*s,x*s+y*c]; }
+  return o;
+}
+/* 三角形（A が上・B が左・C が右。各頂点の内角 a,b,c） */
+function triDict(a,b,c){
+  var ab=Math.sin(c*D2R)/Math.sin(a*D2R);
+  return {B:[0,0],C:[1,0],A:mv([0,0],b,ab)};
+}
+/* 凸多角形：内角（度・反時計回り）から、閉じるように辺の長さを解く。失敗は null */
+function polyFromAngles(betas){
+  var m=betas.length,phi=[0],i;
+  for(i=1;i<m;i++) phi.push(phi[i-1]+180-betas[i]);
+  var len=[],sx=0,sy=0;
+  for(i=0;i<m-2;i++){ len.push(0.7+Math.random()*0.7); sx+=len[i]*Math.cos(phi[i]*D2R); sy+=len[i]*Math.sin(phi[i]*D2R); }
+  var a=U(phi[m-2]),b=U(phi[m-1]),den=a[0]*b[1]-a[1]*b[0];
+  if(Math.abs(den)<1e-6) return null;
+  var l1=((-sx)*b[1]-(-sy)*b[0])/den, l2=(a[0]*(-sy)-a[1]*(-sx))/den;
+  if(l1<0.4||l2<0.4||l1>2.1||l2>2.1) return null;
+  len.push(l1,l2);
+  var pts=[[0,0]];
+  for(i=0;i<m-1;i++) pts.push([pts[i][0]+len[i]*Math.cos(phi[i]*D2R),pts[i][1]+len[i]*Math.sin(phi[i]*D2R)]);
+  return pts;
+}
+
+/* ============================================================
+   図の組み立てと SVG（文字が線や他の文字に重ならない位置を探して置く。置けなければ null）
+   ============================================================ */
+function newFig(){ return {segs:[],arcs:[],vl:[],pts:{}}; }
+/* c: 'm' 実線 / 'e' 延長（点線） / 'b' 二等分線 / 'p' 平行線 */
+function addSeg(f,P0,Q,c){ f.segs.push({p:P0,q:Q,c:c||'m'}); }
+/* 頂点 V、半直線上の点 P0・Q のつくる小さいほうの角。kind: 'k' 与えられた角 / 'x' 求める角 / 'm' 等しい印 */
+function addArc(f,V,P0,Q,kind,deg,o){
+  o=o||{};
+  var a=dirOf(V,P0),b=dirOf(V,Q),th=mod(b-a,360);
+  if(th>180){ var t=a; a=b; b=t; }
+  f.arcs.push({v:V,a:a,b:b,kind:kind,deg:deg,sym:o.sym||'',grp:o.grp||'',r:o.r||18});
+}
+var FW=340, FH=250, FMX=32, FMY=28;
+function fx(v){ return +v.toFixed(2); }
+function boxHit(b,x1,y1,x2,y2,pad){
+  var x0=b[0]-pad,y0=b[1]-pad,X1=b[2]+pad,Y1=b[3]+pad;
+  var dx=x2-x1,dy=y2-y1,t0=0,t1=1,p=[-dx,dx,-dy,dy],q=[x1-x0,X1-x1,y1-y0,Y1-y1],i,t;
+  for(i=0;i<4;i++){
+    if(p[i]===0){ if(q[i]<0) return false; }
+    else{
+      t=q[i]/p[i];
+      if(p[i]<0){ if(t>t1) return false; if(t>t0) t0=t; }
+      else{ if(t<t0) return false; if(t<t1) t1=t; }
+    }
+  }
+  return true;
+}
+function boxOver(a,b,pad){ return !(a[2]+pad<=b[0]||b[2]+pad<=a[0]||a[3]+pad<=b[1]||b[3]+pad<=a[1]); }
+function pdir(x1,y1,x2,y2){ return mod(Math.atan2(-(y2-y1),x2-x1)/D2R,360); }
+
+function renderFig(f){
+  var i,j;
+  var minx=1e18,maxx=-1e18,miny=1e18,maxy=-1e18;
+  if(!f.segs.length) return null;
+  for(i=0;i<f.segs.length;i++){
+    var ee=[f.segs[i].p,f.segs[i].q];
+    for(j=0;j<2;j++){
+      if(!isFinite(ee[j][0])||!isFinite(ee[j][1])) return null;
+      if(ee[j][0]<minx) minx=ee[j][0]; if(ee[j][0]>maxx) maxx=ee[j][0];
+      if(ee[j][1]<miny) miny=ee[j][1]; if(ee[j][1]>maxy) maxy=ee[j][1];
+    }
+  }
+  var bw=Math.max(maxx-minx,1e-6), bh=Math.max(maxy-miny,1e-6);
+  var sc=Math.min((FW-2*FMX)/bw,(FH-2*FMY)/bh);
+  if(!isFinite(sc)||sc<=0) return null;
+  var ox=(FW-bw*sc)/2, oy=(FH-bh*sc)/2;
+  function T(q){ return [ox+(q[0]-minx)*sc, oy+(maxy-q[1])*sc]; }
+
+  /* 線分（px） */
+  var S=[];
+  for(i=0;i<f.segs.length;i++){
+    var s=f.segs[i], a1=T(s.p), b1=T(s.q), L=Math.hypot(b1[0]-a1[0],b1[1]-a1[1]);
+    if(s.c==='e'){ if(L<14) return null; } else if(s.c!=='p'){ if(L<26) return null; }
+    S.push({x1:a1[0],y1:a1[1],x2:b1[0],y2:b1[1],c:s.c});
+  }
+  /* 平行線の印（>）は線の左はしに置く。文字の邪魔にならないように障害物にも入れる */
+  var base=S.length;
+  for(i=0;i<base;i++){
+    if(S[i].c!=='p') continue;
+    var cx0=Math.min(S[i].x1,S[i].x2)+14, cy0=S[i].y1;
+    S.push({x1:cx0-4,y1:cy0-5,x2:cx0+2,y2:cy0,c:'ch'});
+    S.push({x1:cx0+2,y1:cy0,x2:cx0-4,y2:cy0+5,c:'ch'});
+  }
+  var obs=[];
+  for(i=0;i<S.length;i++) obs.push([S[i].x1,S[i].y1,S[i].x2,S[i].y2]);
+
+  /* 角の弧（px） */
+  var A=[];
+  for(i=0;i<f.arcs.length;i++){
+    var ar0=f.arcs[i], V=T(ar0.v), th=mod(ar0.b-ar0.a,360), r=ar0.r;
+    var poly=[], k, steps=Math.max(2,Math.ceil(th/8));
+    for(k=0;k<=steps;k++){
+      var dd=ar0.a+th*k/steps;
+      poly.push([V[0]+r*Math.cos(dd*D2R),V[1]-r*Math.sin(dd*D2R)]);
+    }
+    for(k=0;k<poly.length-1;k++) obs.push([poly[k][0],poly[k][1],poly[k+1][0],poly[k+1][1]]);
+    A.push({a:ar0,V:V,th:th,s:poly[0],e:poly[poly.length-1]});
+  }
+
+  var boxes=[];
+  function free(b){
+    if(b[0]<2||b[1]<2||b[2]>FW-2||b[3]>FH-2) return false;
+    var q;
+    for(q=0;q<obs.length;q++) if(boxHit(b,obs[q][0],obs[q][1],obs[q][2],obs[q][3],1.4)) return false;
+    for(q=0;q<boxes.length;q++) if(boxOver(b,boxes[q],1.6)) return false;
+    return true;
+  }
+
+  /* 頂点の文字：頂点から出ている線の、いちばん広いすき間の中央に置く */
+  var texts=[];
+  for(i=0;i<f.vl.length;i++) for(j=i+1;j<f.vl.length;j++){
+    if(!f.pts[f.vl[i]]||!f.pts[f.vl[j]]) return null;
+    var pa=T(f.pts[f.vl[i]]), pb=T(f.pts[f.vl[j]]);
+    if(Math.hypot(pa[0]-pb[0],pa[1]-pb[1])<24) return null;
+  }
+  for(i=0;i<f.vl.length;i++){
+    var name=f.vl[i], W0=f.pts[name];
+    if(!W0) return null;
+    var Vp=T(W0), dirs=[], q2;
+    for(q2=0;q2<S.length;q2++){
+      var sg=S[q2];
+      if(sg.c==='ch') continue;
+      var d1=Math.hypot(sg.x1-Vp[0],sg.y1-Vp[1]), d2=Math.hypot(sg.x2-Vp[0],sg.y2-Vp[1]);
+      if(d1<0.8) dirs.push(pdir(sg.x1,sg.y1,sg.x2,sg.y2));
+      else if(d2<0.8) dirs.push(pdir(sg.x2,sg.y2,sg.x1,sg.y1));
+      else{
+        var vx=sg.x2-sg.x1, vy=sg.y2-sg.y1, ll=vx*vx+vy*vy;
+        var tt=((Vp[0]-sg.x1)*vx+(Vp[1]-sg.y1)*vy)/ll;
+        var px=sg.x1+tt*vx, py=sg.y1+tt*vy;
+        if(tt>0&&tt<1&&Math.hypot(px-Vp[0],py-Vp[1])<0.8){
+          dirs.push(pdir(sg.x1,sg.y1,sg.x2,sg.y2),pdir(sg.x2,sg.y2,sg.x1,sg.y1));
+        }
+      }
+    }
+    if(!dirs.length) return null;
+    dirs.sort(function(p0,q0){return p0-q0;});
+    var gaps=[], m=dirs.length;
+    for(j=0;j<m;j++){
+      var g0=dirs[j], g1=(j===m-1)?dirs[0]+360:dirs[j+1];
+      if(m===1) g1=g0+360;
+      gaps.push({gap:g1-g0,mid:g0+(g1-g0)/2});
+    }
+    gaps.sort(function(p0,q0){return q0.gap-p0.gap;});
+    var placed=false, bw2=(name==='ℓ')?9:12, bh2=16, Rs=[9,11,13,15,18,22,27];
+    for(j=0;j<Math.min(3,gaps.length)&&!placed;j++){
+      for(k=0;k<Rs.length&&!placed;k++){
+        var cx=Vp[0]+Rs[k]*Math.cos(gaps[j].mid*D2R), cy=Vp[1]-Rs[k]*Math.sin(gaps[j].mid*D2R);
+        var bx=[cx-bw2/2,cy-bh2/2,cx+bw2/2,cy+bh2/2];
+        if(free(bx)){ boxes.push(bx); texts.push({t:name,cx:cx,cy:cy,box:bx,cls:'vt'+(name==='ℓ'||name==='m'?' it':'')}); placed=true; }
+      }
+    }
+    if(!placed) return null;
+  }
+
+  /* 角の文字・印：弧の外側、角の二等分線上に置く */
+  var marks=[];
+  for(i=0;i<A.length;i++){
+    var o=A[i], mid=o.a.a+o.th/2, w,h;
+    if(o.a.kind==='k'){ w=String(o.a.deg).length*8.2+7.4; h=16; }
+    else if(o.a.kind==='x'){ w=12; h=19; }
+    else { w=11; h=11; }
+    var ok2=false, R0=o.a.r+7;
+    var maxR=o.a.r+(o.th<45?62:34);
+    for(R0=o.a.r+7;R0<=maxR&&!ok2;R0+=1.5){
+      var cx2=o.V[0]+R0*Math.cos(mid*D2R), cy2=o.V[1]-R0*Math.sin(mid*D2R);
+      var bx2=[cx2-w/2,cy2-h/2,cx2+w/2,cy2+h/2];
+      if(free(bx2)){
+        boxes.push(bx2); ok2=true;
+        if(o.a.kind==='m') marks.push({sym:o.a.sym,cx:cx2,cy:cy2,box:bx2});
+        else texts.push({t:(o.a.kind==='x'?'x':o.a.deg+'°'),cx:cx2,cy:cy2,box:bx2,cls:(o.a.kind==='x'?'lx':'al'),deg:o.a.deg});
+      }
+    }
+    if(!ok2) return null;
+  }
+
+  /* 出力 */
+  var out='<svg class="asvg" viewBox="0 0 '+FW+' '+FH+'" role="img" aria-label="角度の図">';
+  for(i=0;i<S.length;i++){
+    var sx=S[i];
+    out+='<line class="sg'+({m:'',e:' ex',b:' bs',p:' pl',ch:' ch'}[sx.c]||'')+'" data-c="'+sx.c+'" x1="'+fx(sx.x1)+'" y1="'+fx(sx.y1)+'" x2="'+fx(sx.x2)+'" y2="'+fx(sx.y2)+'"/>';
+  }
+  for(i=0;i<A.length;i++){
+    var q3=A[i];
+    out+='<path class="ar '+q3.a.kind+'" data-v="'+fx(q3.V[0])+','+fx(q3.V[1])+'" data-a="'+fx(q3.a.a)+'" data-b="'+fx(q3.a.b)+'" data-kind="'+q3.a.kind+'" data-deg="'+(q3.a.deg===null||q3.a.deg===undefined?'':q3.a.deg)+'" data-grp="'+q3.a.grp+'" d="M'+fx(q3.s[0])+' '+fx(q3.s[1])+' A'+q3.a.r+' '+q3.a.r+' 0 0 0 '+fx(q3.e[0])+' '+fx(q3.e[1])+'"/>';
+    // arc は a→b を反時計回り（画面でも反時計回り）に描く
+  }
+  for(i=0;i<texts.length;i++){
+    var tx=texts[i];
+    out+='<text class="'+tx.cls+'" x="'+fx(tx.cx)+'" y="'+fx(tx.cy+(tx.cls==='lx'?6:(tx.cls==='al'?5:5.5)))+'" text-anchor="middle" data-box="'+tx.box.map(fx).join(',')+'"'+(tx.deg!==undefined?' data-deg="'+tx.deg+'"':'')+'>'+tx.t+'</text>';
+  }
+  for(i=0;i<marks.length;i++){
+    var mk=marks[i];
+    out+='<circle class="mk '+(mk.sym==='●'?'f':'o')+'" cx="'+fx(mk.cx)+'" cy="'+fx(mk.cy)+'" r="4.3" data-box="'+mk.box.map(fx).join(',')+'" data-sym="'+mk.sym+'"/>';
+  }
+  return out+'</svg>';
+}
+
+/* 図つきの問題オブジェクトを作る（図が描けなければ null） */
+function mkFig(lv,type,spec,fig,ask,ans,steps,alts){
+  var svg=renderFig(fig);
+  if(!svg) return null;
+  return {lv:lv,type:type,spec:spec,html:wrapG(svg,ask),form:ANS(),note:'',
+    ans:[R(ans,1)],say:X+' = '+ans+'°',steps:steps,alts:alts||null,deg:ans,fig:fig};
+}
+var ASK_X='図で、∠'+X+' の大きさを求めなさい。';
+
+/* ============================================================
+   Level 1：角の基本
+   ============================================================ */
+var ASK_PAR='ℓ // m のとき、∠'+X+' の大きさを求めなさい。';
+
+/* 1-A：2直線が交わる（対頂角・一直線） */
+function genCross(){
+  for(var g=0;g<300;g++){
+    var th=randInt(25,155); if(th===90) continue;
+    var al=randInt(0,179), O=[0,0];
+    var ds=[al,al+th,al+180,al+th+180], vs=[th,180-th,th,180-th];
+    var gi=rnd(4), xi=pick([0,1,2,3].filter(function(i){return i!==gi;}));
+    var f=newFig(), i;
+    addSeg(f,mv(O,al+180,1),mv(O,al,1),'m'); addSeg(f,mv(O,al+th+180,1),mv(O,al+th,1),'m');
+    for(i=0;i<4;i++){
+      if(i!==gi&&i!==xi) continue;
+      addArc(f,O,mv(O,ds[i],1),mv(O,ds[(i+1)%4],1),i===xi?'x':'k',vs[i]);
+    }
+    var ans=vs[xi], opp=((xi+2)%4===gi), gv=vs[gi];
+    var p=mkFig(1,'L1a',{opp:opp,g:gv,x:ans},f,'2本の直線が交わっています。∠'+X+' の大きさを求めなさい。',ans,function(){
+      if(opp) return [{lb:'対頂角は等しい',bd:lineHTML(X+' = '+gv+'°')}];
+      return [{lb:'一直線になる2つの角の和は 180°',bd:lineHTML(X+' + '+gv+' = 180')+lineHTML(X+' = '+ar('180-'+gv,ans))}];
+    },[{v:(opp?180-ans:ans),m:'向かい合う角（対頂角）は等しい。となり合う角は、あわせて 180°。'}]);
+    if(p) return p;
+  }
+}
+/* 1-A2：一直線上に3つの角 */
+function genStraight(){
+  for(var g=0;g<300;g++){
+    var s0=randInt(25,110), s1=randInt(25,110), s2=180-s0-s1;
+    if(s2<25||s2>110) continue;
+    var rho=(Math.random()<0.3?180:0)+randInt(-25,25), O=[0,0];
+    var vs=[s0,s1,s2], ds=[rho,rho+s0,rho+s0+s1,rho+180];
+    var f=newFig(), i, xi=rnd(3);
+    addSeg(f,mv(O,rho+180,1),mv(O,rho,1),'m');
+    addSeg(f,O,mv(O,ds[1],1),'m'); addSeg(f,O,mv(O,ds[2],1),'m');
+    for(i=0;i<3;i++) addArc(f,O,mv(O,ds[i],1),mv(O,ds[i+1],1),i===xi?'x':'k',vs[i]);
+    var oth=[0,1,2].filter(function(q){return q!==xi;}), o1=vs[oth[0]], o2=vs[oth[1]], ans=vs[xi];
+    var p=mkFig(1,'L1a2',{o1:o1,o2:o2,x:ans},f,'一直線の上に3つの角があります。∠'+X+' の大きさを求めなさい。',ans,function(){
+      return [{lb:'一直線をつくる角の和は 180°',bd:lineHTML(X+' + '+o1+' + '+o2+' = 180')+lineHTML(X+' = '+ar('180-('+o1+'+'+o2+')',ans))}];
+    });
+    if(p) return p;
+  }
+}
+/* 1-B：平行線と1本の直線（同位角・錯角・同傍内角・対頂角・一直線） */
+var PAR_TYPES=['同位角','錯角','対頂角','補角','同傍内角'];
+function genPar(){
+  for(var g=0;g<400;g++){
+    var phi=randInt(30,150); if(phi>=78&&phi<=102) continue;
+    var rel=pick(PAR_TYPES), vg,sg,vx,sx;
+    if(rel==='同位角'){ vg=rnd(2); sg=rnd(4); vx=1-vg; sx=sg; }
+    else if(rel==='錯角'){ vg=rnd(2); sg=(vg===0)?pick([2,3]):pick([0,1]); vx=1-vg; sx=(sg+2)%4; }
+    else if(rel==='対頂角'){ vg=rnd(2); vx=vg; sg=rnd(4); sx=(sg+2)%4; }
+    else if(rel==='補角'){ vg=rnd(2); vx=vg; sg=rnd(4); sx=(sg+1+2*rnd(2))%4; }
+    else{
+      var pr=pick([[2,1],[3,0]]);
+      if(rnd(2)){ vg=0; sg=pr[0]; vx=1; sx=pr[1]; } else { vg=1; sg=pr[1]; vx=0; sx=pr[0]; }
+    }
+    var val=function(s){ return (s%2===0)?phi:180-phi; };
+    var gv=val(sg), ans=val(sx);
+    var eq=(rel==='同位角'||rel==='錯角'||rel==='対頂角');
+    if(eq?(ans!==gv):(ans+gv!==180)) continue;
+    var cot=Math.cos(phi*D2R)/Math.sin(phi*D2R), sn=Math.sin(phi*D2R);
+    var I=[[0,1],[-cot,0]];
+    var T1=mv(I[0],phi,0.5/sn), T2=mv(I[1],phi+180,0.5/sn);
+    var xl=Math.min(I[0][0],I[1][0],T1[0],T2[0])-0.3, xr=Math.max(I[0][0],I[1][0],T1[0],T2[0])+0.3;
+    if(xr-xl<2.0){ var mdp=(xl+xr)/2; xl=mdp-1.0; xr=mdp+1.0; }
+    var f=newFig();
+    addSeg(f,T1,T2,'m'); addSeg(f,[xl,1],[xr,1],'p'); addSeg(f,[xl,0],[xr,0],'p');
+    f.pts['ℓ']=[xr,1]; f.pts['m']=[xr,0]; f.vl=['ℓ','m'];
+    var dirs=[0,phi,180,phi+180];
+    [[vg,sg,'k',gv],[vx,sx,'x',ans]].forEach(function(e){
+      var Iv=I[e[0]];
+      addArc(f,Iv,mv(Iv,dirs[e[1]],1),mv(Iv,dirs[(e[1]+1)%4],1),e[2],e[3]);
+    });
+    var p=mkFig(1,'L1b',{rel:rel,g:gv,x:ans},f,ASK_PAR,ans,(function(rel,gv,ans){ return function(){
+      var lb={'同位角':'ℓ // m なので、同位角は等しい','錯角':'ℓ // m なので、錯角は等しい','対頂角':'対頂角は等しい',
+              '補角':'一直線をつくる2つの角の和は 180°','同傍内角':'ℓ // m なので、同傍内角（同じ側の内側の2つの角）の和は 180°'}[rel];
+      var bd=(rel==='同位角'||rel==='錯角'||rel==='対頂角')
+        ? lineHTML(X+' = '+gv+'°')
+        : lineHTML(X+' + '+gv+' = 180')+lineHTML(X+' = '+ar('180-'+gv,ans));
+      return [{lb:lb,bd:bd}];
+    }; })(rel,gv,ans));
+    if(p) return p;
+  }
+}
+/* 1-C：三角形の内角の和 */
+function genTriSum(){
+  for(var g=0;g<300;g++){
+    var a=randInt(25,100), b=randInt(25,100), c=180-a-b;
+    if(c<25||c>100) continue;
+    var T0=triDict(a,b,c), Dc=xform(T0,randInt(-20,20),rnd(2)==1);
+    var vals={A:a,B:b,C:c}, names=['A','B','C'], xv=pick(names);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.A,'m');
+    f.pts=Dc; f.vl=['A','B','C'];
+    addArc(f,Dc.A,Dc.B,Dc.C,xv==='A'?'x':'k',a);
+    addArc(f,Dc.B,Dc.A,Dc.C,xv==='B'?'x':'k',b);
+    addArc(f,Dc.C,Dc.A,Dc.B,xv==='C'?'x':'k',c);
+    var oth=names.filter(function(q){return q!==xv;}), o1=vals[oth[0]], o2=vals[oth[1]], ans=vals[xv];
+    var p=mkFig(1,'L1c',{o1:o1,o2:o2,x:ans},f,ASK_X,ans,function(){
+      return [{lb:'三角形の内角の和は 180°',bd:lineHTML(X+' = '+ar('180-('+o1+'+'+o2+')',ans))}];
+    });
+    if(p) return p;
+  }
+}
+/* 1-D：三角形の外角 */
+function genExt1(){
+  for(var g=0;g<300;g++){
+    var a=randInt(25,90), b=randInt(25,90), c=180-a-b;
+    if(c<25||a+b>150) continue;
+    var T0=triDict(a,b,c); T0.D=[1.55,0];
+    var Dc=xform(T0,randInt(-15,15),rnd(2)==1), e=a+b;
+    var sc=pick(['e','a','b']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.D,'m'); addSeg(f,Dc.C,Dc.A,'m');
+    f.pts=Dc; f.vl=['A','B','C','D'];
+    addArc(f,Dc.A,Dc.B,Dc.C,sc==='a'?'x':'k',a);
+    addArc(f,Dc.B,Dc.A,Dc.C,sc==='b'?'x':'k',b);
+    addArc(f,Dc.C,Dc.A,Dc.D,sc==='e'?'x':'k',e);
+    var ans, steps, LB='三角形の外角は、となり合わない2つの内角の和に等しい';
+    if(sc==='e'){
+      ans=e; steps=function(){return [{lb:LB,bd:lineHTML(X+' = ∠A + ∠B = '+ar(a+'+'+b,e))}];};
+    }else if(sc==='a'){
+      ans=a; steps=function(){return [{lb:LB,bd:lineHTML('外角 ∠ACD = ∠A + ∠B　→　'+e+' = '+X+' + '+b)+lineHTML(X+' = '+ar(e+'-'+b,a))}];};
+    }else{
+      ans=b; steps=function(){return [{lb:LB,bd:lineHTML('外角 ∠ACD = ∠A + ∠B　→　'+e+' = '+a+' + '+X)+lineHTML(X+' = '+ar(e+'-'+a,b))}];};
+    }
+    var p=mkFig(1,'L1d',{sc:sc,a:a,b:b,e:e},f,ASK_X,ans,steps);
+    if(p) return p;
+  }
+}
+
+/* 1-E：多角形（内角の和・正多角形の内角と外角） */
+var POLY_NAME={4:'四角形',5:'五角形',6:'六角形',8:'八角形',9:'九角形',10:'十角形',12:'十二角形'};
+function genPoly(){
+  for(var g=0;g<400;g++){
+    var kind=pick(['gen','gen','int','ext']), i, p;
+    if(kind==='gen'){
+      var m=pick([4,5,5,6]), total=(m-2)*180, betas=[], sum=0;
+      for(i=0;i<m-1;i++){ betas.push(randInt(70,140)); sum+=betas[i]; }
+      var last=total-sum; if(last<60||last>150) continue;
+      betas.push(last);
+      var pts=polyFromAngles(betas); if(!pts) continue;
+      var Dc={}; for(i=0;i<m;i++) Dc['P'+i]=pts[i];
+      Dc=xform(Dc,randInt(0,359),rnd(2)==1);
+      var f=newFig(), xk=rnd(m), sh=0;
+      for(i=0;i<m;i++) addSeg(f,Dc['P'+i],Dc['P'+((i+1)%m)],'m');
+      for(i=0;i<m;i++) addArc(f,Dc['P'+i],Dc['P'+((i+1)%m)],Dc['P'+((i+m-1)%m)],i===xk?'x':'k',betas[i]);
+      for(i=0;i<m;i++) if(i!==xk) sh+=betas[i];
+      var ans=betas[xk], S=total, shownList=betas.filter(function(q,ix){return ix!==xk;});
+      p=mkFig(1,'L1e',{m:m,x:ans},f,POLY_NAME[m]+'の ∠'+X+' の大きさを求めなさい。',ans,(function(m,S,shownList,ans){ return function(){
+        return [{lb:POLY_NAME[m]+'の内角の和は (n − 2) × 180°（n は辺の数）',bd:lineHTML('内角の和 = '+ar('('+m+'-2)*180',S))},
+                {lb:'内角の和から、ほかの角をひく',bd:lineHTML(X+' = '+ar(S+'-('+shownList.join('+')+')',ans))}];
+      }; })(m,S,shownList,ans));
+      if(p) return p;
+    }else{
+      var nn=pick([5,6,8,9,10,12]), Dr={}, f2=newFig();
+      var rot=randInt(0,359);
+      for(i=0;i<nn;i++) Dr['P'+i]=mv([0,0],rot+i*360/nn,1);
+      Dr=xform(Dr,0,rnd(2)==1);
+      for(i=0;i<nn;i++) addSeg(f2,Dr['P'+i],Dr['P'+((i+1)%nn)],'m');
+      var S2=(nn-2)*180, ans2, steps2, kk=Math.min(nn,12);
+      if(kind==='int'){
+        addArc(f2,Dr.P0,Dr.P1,Dr['P'+(nn-1)],'x',S2/nn);
+        ans2=S2/nn;
+        steps2=function(){ return [{lb:'まず、'+POLY_NAME[nn]+'の内角の和を求める',bd:lineHTML('内角の和 = '+ar('('+nn+'-2)*180',S2))},
+          {lb:'正多角形は、内角がすべて等しい',bd:lineHTML(X+' = '+ar(S2+'/'+nn,ans2))}]; };
+      }else{
+        var E0=[Dr.P0[0]+(Dr.P0[0]-Dr['P'+(nn-1)][0])*0.55,Dr.P0[1]+(Dr.P0[1]-Dr['P'+(nn-1)][1])*0.55];
+        addSeg(f2,Dr.P0,E0,'e');
+        addArc(f2,Dr.P0,E0,Dr.P1,'x',360/nn);
+        ans2=360/nn;
+        steps2=function(){ return [{lb:'多角形の外角の和は、いつでも 360°',bd:lineHTML('外角の和 = 360°')},
+          {lb:'正多角形は、外角がすべて等しい',bd:lineHTML(X+' = '+ar('360/'+nn,ans2))}]; };
+      }
+      p=mkFig(1,'L1e'+kind,{n:nn,x:ans2},f2,'正'+POLY_NAME[nn]+'の ∠'+X+' の大きさを求めなさい。'+(kind==='ext'?'（1つの辺をのばした外側の角）':''),ans2,steps2);
+      if(p) return p;
+    }
+  }
+}
+
+/* ============================================================
+   Level 2：組み合わせ1
+   ============================================================ */
+/* 2-A：平行線の間の折れ線（くの字） */
+function genKink(){
+  for(var g=0;g<400;g++){
+    var a=randInt(20,85), b=randInt(20,85); if(a+b>160) continue;
+    var fy=0.35+Math.random()*0.3, mir=rnd(2)==1;
+    var A0=[0,1], P0=mv(A0,180+a,fy/Math.sin(a*D2R)), B0=mv(P0,-b,P0[1]/Math.sin(b*D2R));
+    var Dc=xform({A:A0,P:P0,B:B0},0,mir), sgn=mir?1:-1;
+    var xl=Math.min(Dc.A[0],Dc.P[0],Dc.B[0])-0.35, xr=Math.max(Dc.A[0],Dc.P[0],Dc.B[0])+0.35;
+    if(xr-xl<2.0){ var md=(xl+xr)/2; xl=md-1.0; xr=md+1.0; }
+    var f=newFig(), vv=pick(['p','a','b']), p0=a+b;
+    addSeg(f,Dc.A,Dc.P,'m'); addSeg(f,Dc.P,Dc.B,'m'); addSeg(f,[xl,1],[xr,1],'p'); addSeg(f,[xl,0],[xr,0],'p');
+    Dc['ℓ']=[xr,1]; Dc['m']=[xr,0]; f.pts=Dc; f.vl=['A','P','B','ℓ','m'];
+    addArc(f,Dc.A,[Dc.A[0]+sgn,Dc.A[1]],Dc.P,vv==='a'?'x':'k',a);
+    addArc(f,Dc.B,[Dc.B[0]+sgn,Dc.B[1]],Dc.P,vv==='b'?'x':'k',b);
+    addArc(f,Dc.P,Dc.A,Dc.B,vv==='p'?'x':'k',p0);
+    var ans=(vv==='p')?p0:(vv==='a'?a:b), LB1='P を通って ℓ（と m）に平行な直線を引く', LB2;
+    var steps=function(){
+      var h1=lineHTML('平行線の錯角は等しいので、∠APB は、A の角 '+(vv==='a'?'':a+'° ')+'と B の角 '+(vv==='b'?'':b+'° ')+'をあわせた角になる')+
+             lineHTML('（∠APB ＝ ∠A ＋ ∠B）');
+      var h2;
+      if(vv==='p') h2=lineHTML(X+' = ∠A + ∠B = '+ar(a+'+'+b,p0));
+      else if(vv==='a') h2=lineHTML(p0+' = '+X+' + '+b)+lineHTML(X+' = '+ar(p0+'-'+b,a));
+      else h2=lineHTML(p0+' = '+a+' + '+X)+lineHTML(X+' = '+ar(p0+'-'+a,b));
+      return [{lb:LB1,bd:h1},{lb:'あわせた角の式をつくって解く',bd:h2}];
+    };
+    var p=mkFig(2,'L2a',{a:a,b:b,vv:vv},f,ASK_PAR,ans,steps);
+    if(p) return p;
+  }
+}
+/* 2-B：平行線の間の折れ線（2回折れ） */
+function genZig(){
+  for(var g=0;g<400;g++){
+    var a=randInt(22,78), c=randInt(22,78), e=randInt(22,78);
+    var f1=0.2+Math.random()*0.18, f2=0.55+Math.random()*0.27, mir=rnd(2)==1;
+    var A0=[0,1], P0=mv(A0,180+a,f1/Math.sin(a*D2R)), Q0=mv(P0,-c,(f2-f1)/Math.sin(c*D2R)), B0=mv(Q0,180+e,(1-f2)/Math.sin(e*D2R));
+    var Dc=xform({A:A0,P:P0,Q:Q0,B:B0},0,mir), sgn=mir?1:-1;
+    var xs=[Dc.A[0],Dc.P[0],Dc.Q[0],Dc.B[0]];
+    var xl=Math.min.apply(null,xs)-0.35, xr=Math.max.apply(null,xs)+0.35;
+    if(xr-xl<2.0){ var md=(xl+xr)/2; xl=md-1.0; xr=md+1.0; }
+    var vals={a:a,p:a+c,q:c+e,b:e}, xv=pick(['a','p','q','b']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.P,'m'); addSeg(f,Dc.P,Dc.Q,'m'); addSeg(f,Dc.Q,Dc.B,'m');
+    addSeg(f,[xl,1],[xr,1],'p'); addSeg(f,[xl,0],[xr,0],'p');
+    Dc['ℓ']=[xr,1]; Dc['m']=[xr,0]; f.pts=Dc; f.vl=['A','P','Q','B','ℓ','m'];
+    addArc(f,Dc.A,[Dc.A[0]+sgn,Dc.A[1]],Dc.P,xv==='a'?'x':'k',a);
+    addArc(f,Dc.P,Dc.A,Dc.Q,xv==='p'?'x':'k',a+c);
+    addArc(f,Dc.Q,Dc.P,Dc.B,xv==='q'?'x':'k',c+e);
+    addArc(f,Dc.B,[Dc.B[0]-sgn,Dc.B[1]],Dc.Q,xv==='b'?'x':'k',e);
+    var ans=vals[xv];
+    var steps=function(){
+      var st=[];
+      st.push({lb:'P と Q を通って、ℓ（と m）に平行な直線を引く',
+        bd:lineHTML('平行線の錯角は等しいので、P の角 ∠APQ は「∠A」と「補助線と PQ の角 ○」に、Q の角 ∠PQB は「○」と「∠B」に分かれる')+
+           lineHTML('∠APQ = ∠A + ○ 　∠PQB = ○ + ∠B')});
+      var h;
+      if(xv==='q') h=lineHTML('○ = ∠APQ − ∠A = '+ar(vals.p+'-'+vals.a,vals.p-vals.a))+lineHTML(X+' = ○ + ∠B = '+ar((vals.p-vals.a)+'+'+vals.b,ans));
+      else if(xv==='p') h=lineHTML('○ = ∠PQB − ∠B = '+ar(vals.q+'-'+vals.b,vals.q-vals.b))+lineHTML(X+' = ∠A + ○ = '+ar(vals.a+'+'+(vals.q-vals.b),ans));
+      else if(xv==='a') h=lineHTML('○ = ∠PQB − ∠B = '+ar(vals.q+'-'+vals.b,vals.q-vals.b))+lineHTML(X+' = ∠APQ − ○ = '+ar(vals.p+'-'+(vals.q-vals.b),ans));
+      else h=lineHTML('○ = ∠APQ − ∠A = '+ar(vals.p+'-'+vals.a,vals.p-vals.a))+lineHTML(X+' = ∠PQB − ○ = '+ar(vals.q+'-'+(vals.p-vals.a),ans));
+      st.push({lb:'○ を求めてから、求める角を出す',bd:h});
+      return st;
+    };
+    var p=mkFig(2,'L2b',{a:a,c:c,e:e,xv:xv},f,ASK_PAR,ans,steps);
+    if(p) return p;
+  }
+}
+/* 2-C：へこんだ四角形（ブーメラン形） */
+function genBoom(){
+  for(var g=0;g<500;g++){
+    var a=randInt(28,95), L2=0.85+Math.random()*0.4, L1=1;
+    var A0=[0,0], B0=mv(A0,270-a/2,L1), D0=mv(A0,270+a/2,L2);
+    var angB=Math.abs(dirOf(B0,A0)-dirOf(B0,D0)); if(angB>180) angB=360-angB;
+    var angD=Math.abs(dirOf(D0,A0)-dirOf(D0,B0)); if(angD>180) angD=360-angD;
+    var bmax=Math.floor(angB)-10, dmax=Math.floor(angD)-10;
+    if(bmax<14||dmax<14) continue;
+    var b=randInt(14,bmax), d=randInt(14,dmax);
+    var sB=(mod(dirOf(B0,D0)-dirOf(B0,A0),360)<180)?1:-1;
+    var sD=(mod(dirOf(D0,B0)-dirOf(D0,A0),360)<180)?1:-1;
+    var cI=isect(B0,dirOf(B0,A0)+sB*b,D0,dirOf(D0,A0)+sD*d);
+    if(!cI||cI.s<=0||cI.t<=0) continue;
+    var C0=cI.p;
+    var Dc0={A:A0,B:B0,C:C0,D:D0};
+    var rot=pick([0,0,180,90,270])+randInt(-12,12);
+    var Dc=xform(Dc0,rot,rnd(2)==1);
+    var bite=a+b+d; if(bite>172) continue;
+    /* へこみが浅すぎる形はさける（C と BD の距離） */
+    var hh=Math.max(dst(Dc.A,Dc.B),dst(Dc.A,Dc.D)), dl=Math.abs(((Dc.D[0]-Dc.B[0])*(Dc.B[1]-Dc.C[1])-(Dc.B[0]-Dc.C[0])*(Dc.D[1]-Dc.B[1]))/dst(Dc.B,Dc.D));
+    if(dl<0.13*hh) continue;
+    var vals={A:a,B:b,C:bite,D:d}, xv=(Math.random()<0.55)?'C':pick(['A','B','D']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.D,'m'); addSeg(f,Dc.D,Dc.A,'m');
+    f.pts=Dc; f.vl=['A','B','C','D'];
+    addArc(f,Dc.A,Dc.B,Dc.D,xv==='A'?'x':'k',a);
+    addArc(f,Dc.B,Dc.A,Dc.C,xv==='B'?'x':'k',b);
+    addArc(f,Dc.D,Dc.A,Dc.C,xv==='D'?'x':'k',d);
+    addArc(f,Dc.C,Dc.B,Dc.D,xv==='C'?'x':'k',bite);
+    var ans=vals[xv], oth=['A','B','D'].filter(function(q){return q!==xv;});
+    var steps=function(){
+      var st=[{lb:'A から C を通る直線をひいて、BD まで のばす（BD との交点を E とする）',
+        bd:lineHTML('三角形の外角を2回使う')+lineHTML('∠BCE = ∠BAC + ∠ABC 　∠ECD = ∠CAD + ∠ADC')+lineHTML('あわせると　∠BCD = ∠A + ∠B + ∠D')}];
+      var h;
+      if(xv==='C') h=lineHTML(X+' = '+ar(a+'+'+b+'+'+d,bite));
+      else h=lineHTML('∠BCD = ∠A + ∠B + ∠D　→　'+bite+' = '+(xv==='A'?X:a)+' + '+(xv==='B'?X:b)+' + '+(xv==='D'?X:d))+
+             lineHTML(X+' = '+ar(bite+'-'+vals[oth[0]]+'-'+vals[oth[1]],ans));
+      st.push({lb:'∠BCD（へこみの角）は、ほかの3つの角の和',bd:h});
+      return st;
+    };
+    var p=mkFig(2,'L2c',{a:a,b:b,d:d,xv:xv},f,'へこんだ四角形 ABCD で、∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 2-D：外角と内角の組み合わせ（三角形が2つ並ぶ形） */
+function genExt2(){
+  for(var g=0;g<500;g++){
+    var sc=pick(['S2','S3','S4','S5','S6']);
+    var a1=randInt(18,70), b=randInt(25,70), e=a1+b; if(e>150) continue;
+    var a2=randInt(18,180-e-18), d=180-e-a2; if(d<18||d>100) continue;
+    var B0=[0,0], D0=[1.6,0];
+    var AB=Math.sin(d*D2R)/Math.sin((a1+a2)*D2R)*1.6;
+    var A0=mv(B0,b,AB);
+    var cI=isect(A0,180+b+a1,B0,0); if(!cI||cI.s<=0) continue;
+    var C0=cI.p; if(C0[0]<0.15||C0[0]>1.45) continue;
+    var hgt=A0[1]; if(hgt<0.3||hgt>1.7) continue;
+    var Dc=xform({A:A0,B:B0,C:C0,D:D0},randInt(-10,10),rnd(2)==1);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.D,'m'); addSeg(f,Dc.A,Dc.D,'m'); addSeg(f,Dc.A,Dc.C,'m');
+    f.pts=Dc; f.vl=['A','B','C','D'];
+    var show={S2:{a1:'x',e:'k',b:'k'},S3:{e:'k',a2:'k',d:'x'},S4:{a1:'k',b:'k',a2:'k',d:'x'},S5:{e:'k',d:'k',a2:'x'},S6:{a2:'k',d:'k',b:'k',a1:'x'}}[sc];
+    var kk={a1:a1,a2:a2,b:b,d:d,e:e};
+    if(show.a1) addArc(f,Dc.A,Dc.B,Dc.C,show.a1,a1);
+    if(show.a2) addArc(f,Dc.A,Dc.C,Dc.D,show.a2,a2);
+    if(show.b) addArc(f,Dc.B,Dc.A,Dc.C,show.b,b);
+    if(show.d) addArc(f,Dc.D,Dc.A,Dc.C,show.d,d);
+    if(show.e) addArc(f,Dc.C,Dc.A,Dc.D,show.e,e);
+    var xk=Object.keys(show).filter(function(q){return show[q]==='x';})[0], ans=kk[xk];
+    var LBo='三角形の外角は、となり合わない2つの内角の和に等しい', LBs='三角形の内角の和は 180°';
+    var steps=function(){
+      if(sc==='S2') return [{lb:LBo,bd:lineHTML('外角 ∠ACD = ∠BAC + ∠ABC　→　'+e+' = '+X+' + '+b)+lineHTML(X+' = '+ar(e+'-'+b,a1))}];
+      if(sc==='S3') return [{lb:'三角形 ACD の内角の和は 180°（∠ACD = '+e+'°）',bd:lineHTML(X+' = '+ar('180-('+e+'+'+a2+')',d))}];
+      if(sc==='S4') return [{lb:LBo+'（三角形 ABC で ∠ACD を求める）',bd:lineHTML('∠ACD = ∠BAC + ∠ABC = '+ar(a1+'+'+b,e))},
+                            {lb:LBs+'（三角形 ACD）',bd:lineHTML(X+' = '+ar('180-('+e+'+'+a2+')',d))}];
+      if(sc==='S5') return [{lb:'三角形 ACD の内角の和は 180°（∠ACD = '+e+'°）',bd:lineHTML(X+' = '+ar('180-('+e+'+'+d+')',a2))}];
+      return [{lb:LBs+'（三角形 ACD で ∠ACD を求める）',bd:lineHTML('∠ACD = '+ar('180-('+a2+'+'+d+')',e))},
+              {lb:LBo+'（三角形 ABC）',bd:lineHTML('∠ACD = ∠BAC + ∠ABC　→　'+e+' = '+X+' + '+b)+lineHTML(X+' = '+ar(e+'-'+b,a1))}];
+    };
+    var p=mkFig(2,'L2d',{sc:sc},f,'B・C・D は一直線上にあります。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+
+/* ============================================================
+   Level 3：組み合わせ2
+   ============================================================ */
+/* 3-A：ちょうちょ形（2つの三角形が頂点 O で交わる） */
+function genButterfly(){
+  for(var g=0;g<500;g++){
+    var a=randInt(25,80), b=randInt(25,80); if(a+b>155) continue;
+    var th=180-a-b, c=randInt(20,a+b-20), d=a+b-c; if(d<20) continue;
+    var OA=1, OB=OA*Math.sin(a*D2R)/Math.sin(b*D2R), M=0.8+Math.random()*0.5, OC=M, OD=OC*Math.sin(c*D2R)/Math.sin(d*D2R);
+    if(OB<0.5||OB>1.8||OD<0.5||OD>1.8) continue;
+    var O=[0,0];
+    var Dc0={O:O,A:mv(O,180-th/2,OA),B:mv(O,180+th/2,OB),C:mv(O,-th/2,OC),D:mv(O,th/2,OD)};
+    var Dc=xform(Dc0,randInt(-30,30),rnd(2)==1);
+    var vals={A:a,B:b,C:c,D:d}, xv=pick(['A','B','C','D']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.C,'m'); addSeg(f,Dc.B,Dc.D,'m'); addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.C,Dc.D,'m');
+    f.pts=Dc; f.vl=['A','B','C','D','O'];
+    addArc(f,Dc.A,Dc.O,Dc.B,xv==='A'?'x':'k',a);
+    addArc(f,Dc.B,Dc.O,Dc.A,xv==='B'?'x':'k',b);
+    addArc(f,Dc.C,Dc.O,Dc.D,xv==='C'?'x':'k',c);
+    addArc(f,Dc.D,Dc.O,Dc.C,xv==='D'?'x':'k',d);
+    var ans=vals[xv], left=(xv==='A'||xv==='B');
+    var oth=(left?['C','D']:['A','B']), one=(left?(xv==='A'?'B':'A'):(xv==='C'?'D':'C'));
+    var steps=function(){
+      var s1=vals[oth[0]], s2=vals[oth[1]], tri1=left?'三角形 OCD':'三角形 OAB', tri2=left?'三角形 OAB':'三角形 OCD';
+      return [{lb:tri1+' の内角の和から ∠AOB を求める（∠AOB ＝ ∠COD、対頂角）',bd:lineHTML('対頂角は等しいので　∠AOB = ∠COD')+lineHTML('∠AOB = '+ar('180-('+s1+'+'+s2+')',th))},
+              {lb:tri2+' の内角の和から、求める角を出す',bd:lineHTML(X+' = '+ar('180-('+vals[one]+'+'+th+')',ans))}];
+    };
+    var p=mkFig(3,'L3a',{a:a,b:b,c:c,d:d,xv:xv},f,'AC と BD は点 O で交わっています。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 3-B：平行線の間に三角形がはさまる形 */
+function inSec(dd,a,b){
+  var th=mod(b-a,360);
+  if(th>180){ var t=a; a=b; b=t; th=360-th; }
+  return mod(dd-a,360)<=th+1e-9;
+}
+function secMeasure(a,b){ var th=mod(b-a,360); return th>180?360-th:th; }
+function gen3b(){
+  for(var g=0;g<600;g++){
+    var s1=randInt(35,145); if(s1>=82&&s1<=98) continue;
+    var aI=randInt(20,70), bI=randInt(20,70), cI=180-aI-bI; if(cI<30) continue;
+    var sg=pick([1,-1]), A0=[0,1], dAB=360-s1;
+    var bI0=isect(A0,dAB,[0,0],0); if(!bI0||bI0.s<=0) continue;
+    var B0=bI0.p, dBA=mod(dAB-180,360);
+    var dAC=mod(dAB+sg*aI,360), dBC=mod(dBA-sg*bI,360);
+    var cX=isect(A0,dAC,B0,dBC); if(!cX||cX.s<=0||cX.t<=0) continue;
+    var C0=cX.p; if(C0[1]<0.2||C0[1]>0.8) continue;
+    /* ℓ の側：A から出る半直線で、AC との小さい角のあいだに AB が入らないほう */
+    var rA=null,rB=null,r;
+    [0,180].forEach(function(rr){ if(rA===null&&!inSec(dAB,rr,dAC)&&Math.sin(dAC*D2R)<0) rA=rr; });
+    [0,180].forEach(function(rr){ if(rB===null&&!inSec(dBA,rr,dBC)&&Math.sin(dBC*D2R)>0) rB=rr; });
+    if(rA===null||rB===null) continue;
+    var lA2=Math.round(secMeasure(rA,dAC)), mB2=Math.round(secMeasure(rB,dBC));
+    if(lA2<15||lA2>165||mB2<15||mB2>165) continue;
+    var phiA=lA2+aI, phiB=mB2+bI, same=(rA===rB);
+    if(same?(phiA+phiB!==180):(phiA!==phiB)) continue;
+    if(phiA>=175||phiB>=175) continue;
+    var Dc=xform({A:A0,B:B0,C:C0},0,false);
+    var xs=[Dc.A[0],Dc.B[0],Dc.C[0]], xl=Math.min.apply(null,xs)-0.4, xr=Math.max.apply(null,xs)+0.4;
+    if(xr-xl<2.0){ var md=(xl+xr)/2; xl=md-1.0; xr=md+1.0; }
+    var vals={aI:aI,bI:bI,lA2:lA2,mB2:mB2}, xv=pick(['aI','bI','lA2','mB2']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.A,Dc.C,'m'); addSeg(f,Dc.B,Dc.C,'m');
+    addSeg(f,[xl,1],[xr,1],'p'); addSeg(f,[xl,0],[xr,0],'p');
+    Dc['ℓ']=[xr,1]; Dc['m']=[xr,0]; f.pts=Dc; f.vl=['A','B','C','ℓ','m'];
+    addArc(f,Dc.A,Dc.B,Dc.C,xv==='aI'?'x':'k',aI);
+    addArc(f,Dc.B,Dc.A,Dc.C,xv==='bI'?'x':'k',bI);
+    addArc(f,Dc.A,[Dc.A[0]+(rA===0?1:-1),Dc.A[1]],Dc.C,xv==='lA2'?'x':'k',lA2);
+    addArc(f,Dc.B,[Dc.B[0]+(rB===0?1:-1),Dc.B[1]],Dc.C,xv==='mB2'?'x':'k',mB2);
+    var ans=vals[xv];
+    var steps=function(){
+      var st=[];
+      var fA=function(){ return 'A のところ：∠x と ∠A をあわせた角が、ℓ と AB のつくる角'; };
+      function para(phi){ return same?{lb:'ℓ // m なので、同傍内角の和は 180°（m と AB のつくる角と、ℓ と AB のつくる角）',v:180-phi,e:'180-'+phi}
+                                      :{lb:'ℓ // m なので、錯角は等しい（ℓ と AB のつくる角 ＝ m と AB のつくる角）',v:phi,e:null}; }
+      var q;
+      if(xv==='lA2'){
+        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML('m と AB のつくる角 = '+ar(bI+'+'+mB2,phiB))});
+        q=para(phiB); st.push({lb:q.lb,bd:lineHTML('ℓ と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiA+'°'))});
+        st.push({lb:'A のところ：∠x と ∠A をあわせた角が、ℓ と AB のつくる角',bd:lineHTML(phiA+' = '+X+' + '+aI)+lineHTML(X+' = '+ar(phiA+'-'+aI,lA2))});
+      }else if(xv==='mB2'){
+        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML('ℓ と AB のつくる角 = '+ar(aI+'+'+lA2,phiA))});
+        q=para(phiA); st.push({lb:q.lb,bd:lineHTML('m と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiB+'°'))});
+        st.push({lb:'B のところ：∠x と ∠B をあわせた角が、m と AB のつくる角',bd:lineHTML(phiB+' = '+X+' + '+bI)+lineHTML(X+' = '+ar(phiB+'-'+bI,mB2))});
+      }else if(xv==='aI'){
+        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML('m と AB のつくる角 = '+ar(bI+'+'+mB2,phiB))});
+        q=para(phiB); st.push({lb:q.lb,bd:lineHTML('ℓ と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiA+'°'))});
+        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML(phiA+' = '+X+' + '+lA2)+lineHTML(X+' = '+ar(phiA+'-'+lA2,aI))});
+      }else{
+        st.push({lb:'A のところ：∠A と '+lA2+'° をあわせた角が、ℓ と AB のつくる角',bd:lineHTML('ℓ と AB のつくる角 = '+ar(aI+'+'+lA2,phiA))});
+        q=para(phiA); st.push({lb:q.lb,bd:lineHTML('m と AB のつくる角 = '+(q.e?ar(q.e,q.v):phiB+'°'))});
+        st.push({lb:'B のところ：∠B と '+mB2+'° をあわせた角が、m と AB のつくる角',bd:lineHTML(phiB+' = '+X+' + '+mB2)+lineHTML(X+' = '+ar(phiB+'-'+mB2,bI))});
+      }
+      return st;
+    };
+    var p=mkFig(3,'L3b',{aI:aI,bI:bI,lA2:lA2,mB2:mB2,xv:xv,same:same},f,'ℓ // m で、三角形 ABC の頂点 A は ℓ 上、B は m 上にあります。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 3-C：三角形が2つ重なる形（BE と CD が P で交わる） */
+function gen3c(){
+  for(var g=0;g<500;g++){
+    var a=randInt(30,85), b1=randInt(14,48), c1=randInt(14,48);
+    var bB=b1+randInt(12,40), cC=180-a-bB;
+    if(cC<c1+12||cC>110||bB>110) continue;
+    var T0=triDict(a,bB,cC), A0=T0.A, B0=T0.B, C0=T0.C;
+    var dBE=dirOf(B0,A0)-b1, dCD=dirOf(C0,A0)+c1;
+    var eI=isect(B0,dBE,A0,dirOf(A0,C0)), dI=isect(C0,dCD,A0,dirOf(A0,B0)), pI=isect(B0,dBE,C0,dCD);
+    if(!eI||!dI||!pI) continue;
+    if(dst(pI.p,eI.p)<0.2||dst(pI.p,dI.p)<0.2||dst(pI.p,B0)<0.22||dst(pI.p,C0)<0.22) continue;
+    if(dst(dI.p,A0)<0.15||dst(eI.p,A0)<0.15||dst(dI.p,B0)<0.15||dst(eI.p,C0)<0.15) continue;
+    var Dc=xform({A:A0,B:B0,C:C0,D:dI.p,E:eI.p,P:pI.p},randInt(-15,15),rnd(2)==1);
+    var w=a+b1+c1, vals={P:w,A:a,B1:b1,C1:c1}, xv=pick(['P','A','B1','C1']);
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.A,Dc.C,'m'); addSeg(f,Dc.B,Dc.E,'m'); addSeg(f,Dc.C,Dc.D,'m');
+    f.pts=Dc; f.vl=['A','B','C','D','E','P'];
+    addArc(f,Dc.A,Dc.B,Dc.C,xv==='A'?'x':'k',a);
+    addArc(f,Dc.B,Dc.A,Dc.E,xv==='B1'?'x':'k',b1);
+    addArc(f,Dc.C,Dc.A,Dc.D,xv==='C1'?'x':'k',c1);
+    addArc(f,Dc.P,Dc.B,Dc.C,xv==='P'?'x':'k',w);
+    var ans=vals[xv], bec=a+b1;
+    var steps=function(){
+      var LBo='三角形の外角は、となり合わない2つの内角の和に等しい';
+      if(xv==='P') return [{lb:LBo+'（三角形 ABE の外角 ∠BEC）',bd:lineHTML('∠BEC = ∠A + ∠ABE = '+ar(a+'+'+b1,bec))},
+                           {lb:LBo+'（三角形 PEC の外角 ∠BPC）',bd:lineHTML(X+' = ∠PEC + ∠PCE = ∠BEC + ∠ACD = '+ar(bec+'+'+c1,w))}];
+      if(xv==='A') return [{lb:LBo+'（三角形 PEC の外角 ∠BPC）',bd:lineHTML('∠BPC = ∠BEC + ∠ACD　→　'+w+' = ∠BEC + '+c1)+lineHTML('∠BEC = '+ar(w+'-'+c1,w-c1))},
+                           {lb:LBo+'（三角形 ABE の外角 ∠BEC）',bd:lineHTML('∠BEC = ∠A + ∠ABE　→　'+(w-c1)+' = '+X+' + '+b1)+lineHTML(X+' = '+ar((w-c1)+'-'+b1,a))}];
+      if(xv==='B1') return [{lb:LBo+'（三角形 PEC の外角 ∠BPC）',bd:lineHTML('∠BPC = ∠BEC + ∠ACD　→　'+w+' = ∠BEC + '+c1)+lineHTML('∠BEC = '+ar(w+'-'+c1,w-c1))},
+                           {lb:LBo+'（三角形 ABE の外角 ∠BEC）',bd:lineHTML('∠BEC = ∠A + ∠ABE　→　'+(w-c1)+' = '+a+' + '+X)+lineHTML(X+' = '+ar((w-c1)+'-'+a,b1))}];
+      return [{lb:LBo+'（三角形 ABE の外角 ∠BEC）',bd:lineHTML('∠BEC = ∠A + ∠ABE = '+ar(a+'+'+b1,bec))},
+              {lb:LBo+'（三角形 PEC の外角 ∠BPC）',bd:lineHTML('∠BPC = ∠BEC + ∠ACD　→　'+w+' = '+bec+' + '+X)+lineHTML(X+' = '+ar(w+'-'+bec,c1))}];
+    };
+    var p=mkFig(3,'L3c',{a:a,b1:b1,c1:c1,xv:xv},f,'△ABC の辺 AB 上に D、辺 AC 上に E があり、BE と CD は点 P で交わっています。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+
+/* ============================================================
+   Level 4：二等分線
+   ============================================================ */
+function halves(f,V,P0,Mid,Q,sym,grp,r){
+  addArc(f,V,P0,Mid,'m',null,{sym:sym,grp:grp,r:r||20});
+  addArc(f,V,Mid,Q,'m',null,{sym:sym,grp:grp,r:r||20});
+}
+/* 4-A：内角の二等分線どうしの交点 */
+function gen4a(){
+  for(var g=0;g<500;g++){
+    var a=2*randInt(15,55), rest=180-a, b=randInt(25,rest-25), c=rest-b; if(c<25) continue;
+    var T0=triDict(a,b,c), pI=isect(T0.B,dirOf(T0.B,T0.A)-b/2,T0.C,dirOf(T0.C,T0.A)+c/2);
+    if(!pI) continue;
+    T0.P=pI.p;
+    var Dc=xform(T0,randInt(-15,15),rnd(2)==1);
+    var w=90+a/2, vv=(Math.random()<0.6)?'P':'A';
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.A,'m'); addSeg(f,Dc.B,Dc.P,'b'); addSeg(f,Dc.C,Dc.P,'b');
+    f.pts=Dc; f.vl=['A','B','C','P'];
+    halves(f,Dc.B,Dc.A,Dc.P,Dc.C,'●','g1'); halves(f,Dc.C,Dc.A,Dc.P,Dc.B,'○','g2');
+    addArc(f,Dc.A,Dc.B,Dc.C,vv==='A'?'x':'k',a);
+    addArc(f,Dc.P,Dc.B,Dc.C,vv==='P'?'x':'k',w);
+    var ans=(vv==='P')?w:a;
+    var steps=function(){
+      var st=[{lb:'同じ印の角を文字でおく',bd:lineHTML('BP は ∠B の二等分線なので ∠ABP = ∠PBC = ●')+lineHTML('CP は ∠C の二等分線なので ∠ACP = ∠PCB = ○')}];
+      if(vv==='P'){
+        st.push({lb:'三角形 ABC の内角の和 ∠A + 2● + 2○ = 180° から、● + ○ を求める',bd:lineHTML('2● + 2○ = '+ar('180-'+a,180-a))+lineHTML('● + ○ = '+ar((180-a)+'/2',(180-a)/2))});
+        st.push({lb:'三角形 PBC の内角の和（∠BPC + ● + ○ = 180°）',bd:lineHTML(X+' = '+ar('180-'+((180-a)/2),w))});
+      }else{
+        st.push({lb:'三角形 PBC の内角の和（∠BPC + ● + ○ = 180°）から、● + ○ を求める',bd:lineHTML('● + ○ = '+ar('180-'+w,180-w))});
+        st.push({lb:'三角形 ABC の内角の和 ∠A + 2● + 2○ = 180°',bd:lineHTML(X+' = '+ar('180-2*'+(180-w),a))});
+      }
+      return st;
+    };
+    var p=mkFig(4,'L4a',{a:a,b:b,c:c,vv:vv},f,'△ABC で、∠B の二等分線と ∠C の二等分線の交点を P とします。同じ印の角は等しい角です。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 4-B：外角の二等分線どうしの交点 */
+function gen4b(){
+  for(var g=0;g<500;g++){
+    var a=2*randInt(15,55), rest=180-a, b=randInt(25,rest-25), c=rest-b; if(c<25) continue;
+    var T0=triDict(a,b,c);
+    T0.D=mv(T0.B,dirOf(T0.A,T0.B),0.5); T0.E=mv(T0.C,dirOf(T0.A,T0.C),0.5);
+    var dB=midDir(T0.B,T0.C,T0.D), dC=midDir(T0.C,T0.B,T0.E), pI=isect(T0.B,dB,T0.C,dC);
+    if(!pI||pI.s<=0||pI.t<=0) continue;
+    if(dst(pI.p,T0.B)>1.5||dst(pI.p,T0.C)>1.5) continue;
+    T0.P=pI.p;
+    var Dc=xform(T0,randInt(-15,15),rnd(2)==1);
+    var w=90-a/2, vv=(Math.random()<0.6)?'P':'A';
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.D,'e'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.A,'m'); addSeg(f,Dc.C,Dc.E,'e');
+    addSeg(f,Dc.B,Dc.P,'b'); addSeg(f,Dc.C,Dc.P,'b');
+    f.pts=Dc; f.vl=['A','B','C','D','E','P'];
+    halves(f,Dc.B,Dc.C,Dc.P,Dc.D,'●','g1'); halves(f,Dc.C,Dc.B,Dc.P,Dc.E,'○','g2');
+    addArc(f,Dc.A,Dc.B,Dc.C,vv==='A'?'x':'k',a);
+    addArc(f,Dc.P,Dc.B,Dc.C,vv==='P'?'x':'k',w);
+    var ans=(vv==='P')?w:a;
+    var steps=function(){
+      var st=[{lb:'同じ印の角を文字でおく',bd:lineHTML('BP は外角 ∠CBD の二等分線なので ∠CBP = ∠PBD = ●（外角 = 2●）')+lineHTML('CP は外角 ∠BCE の二等分線なので ∠BCP = ∠PCE = ○（外角 = 2○）')}];
+      if(vv==='P'){
+        st.push({lb:'2つの外角の和 = 360° − (∠B + ∠C) = 360° − (180° − ∠A) = 180° + ∠A',bd:lineHTML('2● + 2○ = '+ar('180+'+a,180+a))+lineHTML('● + ○ = '+ar('(180+'+a+')/2',(180+a)/2))});
+        st.push({lb:'三角形 PBC の内角の和（∠BPC + ● + ○ = 180°）',bd:lineHTML(X+' = '+ar('180-'+((180+a)/2),w))});
+      }else{
+        st.push({lb:'三角形 PBC の内角の和（∠BPC + ● + ○ = 180°）から、● + ○ を求める',bd:lineHTML('● + ○ = '+ar('180-'+w,180-w))});
+        st.push({lb:'2● + 2○ = 180° + ∠A より、∠A を求める',bd:lineHTML('2● + 2○ = '+ar('2*'+(180-w),2*(180-w)))+lineHTML(X+' = '+ar((2*(180-w))+'-180',a))});
+      }
+      return st;
+    };
+    var p=mkFig(4,'L4b',{a:a,b:b,c:c,vv:vv},f,'△ABC の辺 AB・AC をのばし、外側にできる角 ∠CBD と ∠BCE の二等分線の交点を P とします。同じ印の角は等しい角です。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 4-C：内角と外角の二等分線 */
+function gen4c(){
+  for(var g=0;g<500;g++){
+    var a=2*randInt(15,45), rest=180-a, b=randInt(25,rest-25), c=rest-b; if(c<25) continue;
+    var T0=triDict(a,b,c); T0.D=[1.55,0];
+    var dB=dirOf(T0.B,T0.A)-b/2, dC=midDir(T0.C,T0.A,T0.D), pI=isect(T0.B,dB,T0.C,dC);
+    if(!pI||pI.s<=0||pI.t<=0) continue;
+    if(dst(pI.p,T0.A)>1.5||dst(pI.p,T0.B)>2.2) continue;
+    T0.P=pI.p;
+    var Dc=xform(T0,randInt(-10,10),rnd(2)==1);
+    var w=a/2, vv=(Math.random()<0.6)?'P':'A';
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.D,'m'); addSeg(f,Dc.C,Dc.A,'m'); addSeg(f,Dc.B,Dc.P,'b'); addSeg(f,Dc.C,Dc.P,'b');
+    f.pts=Dc; f.vl=['A','B','C','D','P'];
+    halves(f,Dc.B,Dc.C,Dc.P,Dc.A,'●','g1'); halves(f,Dc.C,Dc.D,Dc.P,Dc.A,'○','g2');
+    addArc(f,Dc.A,Dc.B,Dc.C,vv==='A'?'x':'k',a);
+    addArc(f,Dc.P,Dc.B,Dc.C,vv==='P'?'x':'k',w);
+    var ans=(vv==='P')?w:a;
+    var steps=function(){
+      var st=[{lb:'同じ印の角を文字でおく',bd:lineHTML('BP は ∠B の二等分線なので ∠ABP = ∠PBC = ●')+lineHTML('CP は外角 ∠ACD の二等分線なので ∠ACP = ∠PCD = ○（外角 ∠ACD = 2○）')}];
+      st.push({lb:'三角形 ABC の外角 ∠ACD（= 2○）は、∠A + ∠B（= 2●）に等しい',bd:lineHTML('2○ = ∠A + 2●')});
+      st.push({lb:'三角形 PBC の外角 ∠PCD（= ○）は、∠BPC + ● に等しい',bd:lineHTML('○ = ∠BPC + ●　→　2○ = 2 × ∠BPC + 2●')});
+      if(vv==='P') st.push({lb:'2つの式を くらべる',bd:lineHTML('∠A + 2● = 2 × ∠BPC + 2●　→　∠A = 2 × ∠BPC')+lineHTML(X+' = ∠BPC = '+ar(a+'/2',w))});
+      else st.push({lb:'2つの式を くらべる',bd:lineHTML('∠A + 2● = 2 × ∠BPC + 2●　→　∠A = 2 × ∠BPC')+lineHTML(X+' = ∠A = '+ar('2*'+w,a))});
+      return st;
+    };
+    var p=mkFig(4,'L4c',{a:a,b:b,c:c,vv:vv},f,'△ABC の辺 BC をのばした点を D とします。∠B の二等分線と、外角 ∠ACD の二等分線の交点を P とします。同じ印の角は等しい角です。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 4-D：頂点から対辺への二等分線 */
+function gen4d(){
+  for(var g=0;g<500;g++){
+    var b=randInt(25,100), c=randInt(25,100), a=180-b-c;
+    if(a<30||a>110||a%2!==0) continue;
+    var T0=triDict(a,b,c), dA=midDir(T0.A,T0.B,T0.C), dI=isect(T0.A,dA,[0,0],0);
+    if(!dI||dI.s<=0) continue;
+    T0.D=dI.p;
+    var Dc=xform(T0,randInt(-12,12),rnd(2)==1);
+    var which=pick(['ADC','ADB']), ans=(which==='ADC')?b+a/2:c+a/2;
+    if(ans>150) continue;
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.A,'m'); addSeg(f,Dc.A,Dc.D,'b');
+    f.pts=Dc; f.vl=['A','B','C','D'];
+    halves(f,Dc.A,Dc.B,Dc.D,Dc.C,'●','g1',22);
+    addArc(f,Dc.B,Dc.A,Dc.C,'k',b); addArc(f,Dc.C,Dc.A,Dc.B,'k',c);
+    addArc(f,Dc.D,Dc.A,(which==='ADC')?Dc.C:Dc.B,'x',ans);
+    var steps=function(){
+      var ot=(which==='ADC')?b:c, nm=(which==='ADC')?'∠ABD':'∠ACD', tri=(which==='ADC')?'三角形 ABD':'三角形 ADC';
+      return [{lb:'三角形 ABC の内角の和から ∠A を求める',bd:lineHTML('∠A = '+ar('180-('+b+'+'+c+')',a))},
+              {lb:'AD は ∠A の二等分線なので、● は ∠A の半分',bd:lineHTML('● = '+ar(a+'/2',a/2))},
+              {lb:'外角 ∠'+(which==='ADC'?'ADC':'ADB')+'（'+tri+' の外角）は、となり合わない2つの内角の和に等しい',bd:lineHTML(X+' = '+(which==='ADC'?'∠B':'∠C')+' + ● = '+ar(ot+'+'+(a/2),ans))}];
+    };
+    var p=mkFig(4,'L4d',{a:a,b:b,c:c,which:which},f,'△ABC で、AD は ∠A の二等分線（D は辺 BC 上の点）です。同じ印の角は等しい角です。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+
+/* ============================================================
+   Level 5：応用
+   ============================================================ */
+/* 5-A：四角形 ABCD と、BA・CD の延長の交点 E、AD・BC の延長の交点 F、二等分線の交点 G */
+function gen5a(){
+  for(var g=0;g<800;g++){
+    var s=randInt(35,85), L=s+2*randInt(28,45);
+    if(L>150) continue;
+    var tot=360-s-L, lo=Math.max(60,tot-(156-s)), hi=Math.min(156-s,tot-60);
+    if(lo>hi) continue;
+    var b2=randInt(lo,hi), d2=tot-b2;
+    var pts=polyFromAngles([s,b2,L,d2]); if(!pts) continue;
+    var P1=pts[0],P2=pts[1],P3=pts[2],P4=pts[3];
+    var eI=isect(P1,dirOf(P1,P2),P4,dirOf(P4,P3)), fI=isect(P1,dirOf(P1,P4),P2,dirOf(P2,P3));
+    if(!eI||!fI) continue;
+    if(eI.s<=dst(P1,P2)||eI.t<=dst(P4,P3)||fI.s<=dst(P1,P4)||fI.t<=dst(P2,P3)) continue;
+    var EH=eI.p, FH=fI.p;
+    var dE=midDir(EH,P2,P3), dF=midDir(FH,P1,P2), gI=isect(EH,dE,FH,dF);
+    if(!gI||gI.s<=0||gI.t<=0) continue;
+    var G=gI.p;
+    var diam=Math.max(dst(P1,P3),dst(P2,P4));
+    if(dst(EH,P3)>1.5*diam||dst(FH,P3)>1.5*diam) continue;
+    if(dst(G,P1)<0.22*diam||dst(G,P2)<0.22*diam||dst(G,P3)<0.22*diam||dst(G,P4)<0.22*diam) continue;
+    if(dst(EH,P2)<0.3*diam||dst(EH,P3)<0.3*diam||dst(FH,P3)<0.3*diam||dst(FH,P4)<0.3*diam) continue;
+    var normal=(rnd(2)===0);
+    /* 文字の割り当て：normal なら A=P1,B=P2,C=P3,D=P4,E=EH,F=FH。そうでなければ A=P3,C=P1,E=FH,F=EH */
+    var nm=normal?{P1:'A',P2:'B',P3:'C',P4:'D'}:{P1:'C',P2:'B',P3:'A',P4:'D'};
+    var eN=normal?'E':'F', fN=normal?'F':'E';
+    var Dc0={P1:P1,P2:P2,P3:P3,P4:P4,EH:EH,FH:FH,G:G};
+    var Dc=xform(Dc0,randInt(0,359),rnd(2)==1);
+    var f=newFig();
+    addSeg(f,Dc.P1,Dc.P2,'m'); addSeg(f,Dc.P2,Dc.P3,'m'); addSeg(f,Dc.P3,Dc.P4,'m'); addSeg(f,Dc.P4,Dc.P1,'m');
+    addSeg(f,Dc.P2,Dc.EH,'e'); addSeg(f,Dc.P3,Dc.EH,'e'); addSeg(f,Dc.P4,Dc.FH,'e'); addSeg(f,Dc.P3,Dc.FH,'e');
+    addSeg(f,Dc.EH,Dc.G,'b'); addSeg(f,Dc.FH,Dc.G,'b');
+    var pt={}; pt[nm.P1]=Dc.P1; pt[nm.P2]=Dc.P2; pt[nm.P3]=Dc.P3; pt[nm.P4]=Dc.P4; pt[eN]=Dc.EH; pt[fN]=Dc.FH; pt.G=Dc.G;
+    f.pts=pt; f.vl=['A','B','C','D','E','F','G'];
+    addArc(f,Dc.P1,Dc.P2,Dc.P4,'k',s);
+    addArc(f,Dc.P3,Dc.P2,Dc.P4,'k',L);
+    halves(f,Dc.EH,Dc.P2,Dc.G,Dc.P3,'●','g1',20);
+    halves(f,Dc.FH,Dc.P1,Dc.G,Dc.P2,'○','g2',20);
+    addArc(f,Dc.G,Dc.EH,Dc.FH,'x',(s+L)/2);
+    var ans=(s+L)/2, hv=(L-s)/2;
+    var far=nm.P1, near=nm.P3, eFar=eN, fFar=fN;
+    /* 凹んだ四角形は「far 頂点・EH・G・FH」。EH 側の三角形は EH,far,D、FH 側の三角形は FH,far,B */
+    var EHn=normal?'E':'F', FHn=normal?'F':'E';
+    var alpha=normal?s:L, gamma=normal?L:s;
+    var steps=function(){
+      return [
+        {lb:'四角形 ABCD の内角の和は 360°',bd:lineHTML('∠ABC + ∠CDA = '+ar('360-('+alpha+'+'+gamma+')',tot))},
+        {lb:'三角形 '+EHn+far+'D と 三角形 '+FHn+far+'B の内角の和から、● と ○ を求める',
+         bd:lineHTML('三角形 '+EHn+far+'D：2● = 180° − ∠'+far+' − ∠D')+lineHTML('三角形 '+FHn+far+'B：2○ = 180° − ∠'+far+' − ∠B')+
+            lineHTML('2つをたして　2● + 2○ = 360° − 2 × ∠'+far+' − (∠B + ∠D)')+
+            lineHTML('2● + 2○ = '+ar('360-2*'+s+'-'+tot,L-s))+lineHTML('● + ○ = '+ar('('+L+'-'+s+')/2',hv))},
+        {lb:'へこんだ四角形 '+far+EHn+'G'+FHn+'：∠'+EHn+'G'+FHn+'（へこみの角）は、ほかの3つの角の和',
+         bd:lineHTML('∠'+EHn+'G'+FHn+' = ∠'+far+' + ● + ○')+lineHTML(X+' = '+ar(s+'+'+hv,ans))}
+      ];
+    };
+    var txt='四角形 ABCD で、BA と CD の延長の交点を E、AD と BC の延長の交点を F とします。∠BEC の二等分線と ∠AFB の二等分線の交点を G とします。∠DAB = '+(normal?s:L)+'°、∠BCD = '+(normal?L:s)+'° のとき、∠'+X+'（= ∠EGF）の大きさを求めなさい。同じ印の角は等しい角です。';
+    var p=mkFig(5,'L5a',{s:s,L:L,b:b2,d:d2,normal:normal},f,txt,ans,steps);
+    if(p) return p;
+  }
+}
+/* 5-B：星形五角形の先の角の和は 180° */
+function gen5b(){
+  for(var g=0;g<800;g++){
+    var t=[],sum=0,i;
+    for(i=0;i<4;i++){ t.push(36+randInt(-12,12)); sum+=t[i]; }
+    var t5=180-sum; if(t5<24||t5>52) continue;
+    t.push(t5);
+    var be=[(t[0]-t[1]+t[2]-t[3]+t[4]+180)/2]; // β0
+    be.push(t[0]+180-be[0]); be.push(t[1]+180-be[1]); be.push(t[2]+180-be[2]); be.push(t[3]+180-be[3]);
+    var okb=true; for(i=0;i<5;i++) if(be[i]<80||be[i]>150||be[i]!==Math.round(be[i])) okb=false;
+    if(!okb) continue;
+    if(be[4]+be[0]!==t[4]+180) continue;
+    var pts=polyFromAngles(be); if(!pts) continue;
+    /* 辺 j（P_j→P_{j+1}）の向き。先 T_j は 辺 j-1 の直線と 辺 j+1 の直線の交点 */
+    var ph=[0]; for(i=1;i<5;i++) ph.push(ph[i-1]+180-be[i]);
+    var Tp=[],bad=false;
+    for(i=0;i<5;i++){
+      var jm=(i+4)%5, jp=(i+1)%5, q=isect(pts[jm],ph[jm],pts[jp],ph[jp]);
+      if(!q){ bad=true; break; }
+      Tp.push(q.p);
+    }
+    if(bad) continue;
+    var Dc={}; for(i=0;i<5;i++) Dc['T'+i]=Tp[i];
+    /* 先の並びが反時計回りになるよう、文字は ABCDE を順にふる。回転・鏡うつしはランダム */
+    Dc=xform(Dc,randInt(0,359),rnd(2)==1);
+    var f=newFig(), nmz=['A','B','C','D','E'], pt={};
+    /* 星の線：T_{j-1} と T_{j+1} を結ぶ */
+    for(i=0;i<5;i++) addSeg(f,Dc['T'+((i+4)%5)],Dc['T'+((i+1)%5)],'m');
+    for(i=0;i<5;i++) pt[nmz[i]]=Dc['T'+i];
+    f.pts=pt; f.vl=nmz;
+    var xk=rnd(5);
+    for(i=0;i<5;i++) addArc(f,Dc['T'+i],Dc['T'+((i+2)%5)],Dc['T'+((i+3)%5)],i===xk?'x':'k',t[i],{r:16});
+    var ans=t[xk], oth=[],q2;
+    for(i=0;i<5;i++) if(i!==xk) oth.push(t[i]);
+    var steps=function(){
+      return [{lb:'星形（五芒星）の先の5つの角の和は、どんな形でも 180°',bd:lineHTML('∠A + ∠B + ∠C + ∠D + ∠E = 180°')},
+              {lb:'180° から、ほかの4つの角をひく',bd:lineHTML(X+' = '+ar('180-('+oth.join('+')+')',ans))}];
+    };
+    var p=mkFig(5,'L5b',{t:t,xk:xk},f,'星形の先の5つの角のうち、4つの角が分かっています。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+/* 5-C：四角形の2つの角の二等分線 */
+function gen5c(){
+  for(var g=0;g<600;g++){
+    var c=randInt(70,135), d=randInt(70,135); if((c+d)%2!==0) continue;
+    var ab=360-c-d, a=randInt(55,ab-55), b=ab-a; if(b<55||a>150||b>150) continue;
+    var pts=polyFromAngles([a,b,c,d]); if(!pts) continue;
+    var A0=pts[0],B0=pts[1],C0=pts[2],D0=pts[3];
+    var dA=dirOf(A0,B0)+a/2, dB=dirOf(B0,C0)+b/2, pI=isect(A0,dA,B0,dB);
+    if(!pI||pI.s<=0||pI.t<=0) continue;
+    var dg=Math.max(dst(A0,C0),dst(B0,D0));
+    if(dst(pI.p,A0)<0.25*dg||dst(pI.p,B0)<0.25*dg||dst(pI.p,C0)<0.2*dg||dst(pI.p,D0)<0.2*dg) continue;
+    var Dc=xform({A:A0,B:B0,C:C0,D:D0,P:pI.p},randInt(0,359),rnd(2)==1);
+    var w=(c+d)/2, vv=(Math.random()<0.5)?'P':'D';
+    var f=newFig();
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.D,'m'); addSeg(f,Dc.D,Dc.A,'m');
+    addSeg(f,Dc.A,Dc.P,'b'); addSeg(f,Dc.B,Dc.P,'b');
+    f.pts=Dc; f.vl=['A','B','C','D','P'];
+    halves(f,Dc.A,Dc.B,Dc.P,Dc.D,'●','g1'); halves(f,Dc.B,Dc.C,Dc.P,Dc.A,'○','g2');
+    addArc(f,Dc.C,Dc.B,Dc.D,'k',c);
+    if(vv==='P'){ addArc(f,Dc.D,Dc.A,Dc.C,'k',d); addArc(f,Dc.P,Dc.A,Dc.B,'x',w); }
+    else { addArc(f,Dc.D,Dc.A,Dc.C,'x',d); addArc(f,Dc.P,Dc.A,Dc.B,'k',w); }
+    var ans=(vv==='P')?w:d;
+    var steps=function(){
+      var st=[{lb:'同じ印の角を文字でおく',bd:lineHTML('AP は ∠A の二等分線なので ∠DAP = ∠PAB = ●')+lineHTML('BP は ∠B の二等分線なので ∠ABP = ∠PBC = ○')}];
+      if(vv==='P'){
+        st.push({lb:'四角形 ABCD の内角の和 360° から、∠A + ∠B を求める',bd:lineHTML('∠A + ∠B = '+ar('360-('+c+'+'+d+')',ab))+lineHTML('2● + 2○ = '+ab+'　→　● + ○ = '+ar(ab+'/2',ab/2))});
+        st.push({lb:'三角形 PAB の内角の和（∠APB + ● + ○ = 180°）',bd:lineHTML(X+' = '+ar('180-'+(ab/2),w))});
+      }else{
+        st.push({lb:'三角形 PAB の内角の和（∠APB + ● + ○ = 180°）から、● + ○ を求める',bd:lineHTML('● + ○ = '+ar('180-'+w,180-w))+lineHTML('∠A + ∠B = 2● + 2○ = '+ar('2*'+(180-w),2*(180-w)))});
+        st.push({lb:'四角形 ABCD の内角の和は 360°',bd:lineHTML(X+' = '+ar('360-'+(2*(180-w))+'-'+c,d))});
+      }
+      return st;
+    };
+    var p=mkFig(5,'L5c',{a:a,b:b,c:c,d:d,vv:vv},f,'四角形 ABCD で、∠A の二等分線と ∠B の二等分線の交点を P とします。同じ印の角は等しい角です。∠'+X+' の大きさを求めなさい。',ans,steps);
+    if(p) return p;
+  }
+}
+
+/* ============================================================
+   角の基本の暗算（1問が暗算〜数秒の計算だけ）
+   ============================================================ */
+function tq(body){ return '<div class="qwrap"><div class="qeq txt">'+body+'</div></div>'; }
+function tp(type,spec,body,ans,stepsFn,unit){
+  return {lv:0,type:type,spec:spec,html:tq(body,''),form:[FL('答え'),FF(false,4),FL(unit||'°')],ans:[R(ans,1)],say:ans+(unit||'°'),steps:stepsFn,deg:ans};
+}
+/* ① 三角形の残りの角・一直線 */
+function genT1(){
+  var t=rnd(3), a,b,v;
+  if(t===0){
+    for(;;){ a=randInt(20,95); b=randInt(20,95); if(a+b<=160) break; }
+    v=180-a-b;
+    return tp('T1',{a:a,b:b},'三角形の2つの角が '+a+'° と '+b+'°。残りの角は？',v,function(){return [{lb:'三角形の内角の和は 180°',bd:lineHTML(ar('180-('+a+'+'+b+')',v))}];});
+  }
+  if(t===1){
+    do{ a=randInt(15,175); }while(a===90);
+    v=180-a;
+    return tp('T1',{a:a},a+'° と あわせて 180° になる角（補角）は？',v,function(){return [{lb:'あわせて 180° になる角は 180° からひく',bd:lineHTML(ar('180-'+a,v))}];});
+  }
+  for(;;){ a=randInt(25,100); b=randInt(25,100); if(a+b<=155) break; }
+  v=180-a-b;
+  return tp('T1',{a:a,b:b},'一直線の上に3つの角が '+a+'°、'+b+'°、'+X+'°。'+X+' は？',v,function(){return [{lb:'一直線の角は 180°',bd:lineHTML(X+' = '+ar('180-('+a+'+'+b+')',v))}];});
+}
+/* ② 360°（四角形・一周） */
+function genT2(){
+  var t=rnd(2), a,b,c,v;
+  if(t===0){
+    for(;;){ a=randInt(60,120); b=randInt(60,120); c=randInt(60,120); if(a+b+c<=330&&a+b+c>=240) break; }
+    v=360-a-b-c;
+    return tp('T2',{a:a,b:b,c:c},'四角形の3つの角が '+a+'°、'+b+'°、'+c+'°。残りの角は？',v,function(){return [{lb:'四角形の内角の和は 360°',bd:lineHTML(ar('360-('+a+'+'+b+'+'+c+')',v))}];});
+  }
+  a=randInt(110,300);
+  v=360-a;
+  return tp('T2',{a:a},'1回転 360° のうち、'+a+'° をのぞいた残りの角は？',v,function(){return [{lb:'1回転は 360°',bd:lineHTML(ar('360-'+a,v))}];});
+}
+/* ③ 半分（二等辺三角形の底角・二等分・90°+A/2） */
+function genT3(){
+  var t=rnd(3), a,v;
+  if(t===0){
+    a=2*randInt(10,70);
+    v=(180-a)/2;
+    return tp('T3',{a:a},'二等辺三角形の頂角が '+a+'°。1つの底角は？',v,function(){return [{lb:'底角は2つ等しい。180° から頂角をひいて 2 でわる',bd:lineHTML(ar('(180-'+a+')/2',v))}];});
+  }
+  if(t===1){
+    a=2*randInt(10,80);
+    v=a/2;
+    return tp('T3',{a:a},a+'° の角を二等分したとき、1つの角は？',v,function(){return [{lb:'二等分すると半分',bd:lineHTML(ar(a+'/2',v))}];});
+  }
+  a=2*randInt(15,55);
+  v=90+a/2;
+  return tp('T3',{a:a},'△ABC の ∠B と ∠C の二等分線の交点を P とすると ∠BPC = 90° + ∠A÷2。∠A = '+a+'° のとき ∠BPC は？',v,function(){return [{lb:'90° に ∠A の半分をたす',bd:lineHTML(ar('90+'+a+'/2',v))}];});
+}
+/* ④ 多角形 */
+function genT4(){
+  var t=rnd(4), m,v;
+  if(t===0){
+    m=randInt(4,10); v=(m-2)*180;
+    return tp('T4',{m:m},POLY_NAME[m]===undefined?(m+'角形の内角の和は？'):(POLY_NAME[m]+'の内角の和は？'),v,function(){return [{lb:'n角形の内角の和は (n − 2) × 180°',bd:lineHTML(ar('('+m+'-2)*180',v))}];});
+  }
+  if(t===1){
+    m=pick([5,6,8,9,10,12]); v=(m-2)*180/m;
+    return tp('T4',{m:m},'正'+POLY_NAME[m]+'の1つの内角は？',v,function(){return [{lb:'内角の和 ÷ 辺の数',bd:lineHTML(ar('('+m+'-2)*180/'+m,v))}];});
+  }
+  if(t===2){
+    m=pick([5,6,8,9,10,12]); v=360/m;
+    return tp('T4',{m:m},'正'+POLY_NAME[m]+'の1つの外角は？',v,function(){return [{lb:'外角の和 360° ÷ 辺の数',bd:lineHTML(ar('360/'+m,v))}];});
+  }
+  m=pick([5,6,8,9,10,12]); var e=360/m;
+  return tp('T4',{m:m},'1つの外角が '+e+'° の正多角形は、何角形？',m,function(){return [{lb:'外角の和 360° ÷ 1つの外角',bd:lineHTML(ar('360/'+e,m)+'　→　正'+POLY_NAME[m])}];},'角形');
+}
+/* ⑤ 外角・平行線 */
+function genT5(){
+  var t=rnd(3), a,b,v;
+  if(t===0){
+    a=randInt(20,90); b=randInt(20,90); v=a+b;
+    return tp('T5',{a:a,b:b},'三角形の2つの内角が '+a+'° と '+b+'°。その2つにとなり合わない外角は？',v,function(){return [{lb:'外角は、となり合わない2つの内角の和',bd:lineHTML(ar(a+'+'+b,v))}];});
+  }
+  if(t===1){
+    a=randInt(20,80); b=randInt(a+20,170); v=b-a;
+    return tp('T5',{a:a,e:b},'三角形の外角が '+b+'°、となり合わない内角の1つが '+a+'°。もう1つの内角は？',v,function(){return [{lb:'外角 − 1つの内角',bd:lineHTML(ar(b+'-'+a,v))}];});
+  }
+  do{ a=randInt(20,160); }while(a===90);
+  v=180-a;
+  return tp('T5',{a:a},'ℓ // m のとき、'+a+'° の角の同傍内角（同じ側の内側の角）は？',v,function(){return [{lb:'平行線の同傍内角の和は 180°',bd:lineHTML(ar('180-'+a,v))}];});
+}
+var TGEN=[genT1,genT2,genT3,genT4,genT5];
+/* 10問：5種類を2問ずつ、まぜて出す（同じ問題は出さない） */
+function genTrainSet(){
+  var idx=[0,1,2,3,4,0,1,2,3,4], i, j, t;
+  for(i=idx.length-1;i>0;i--){ j=rnd(i+1); t=idx[i]; idx[i]=idx[j]; idx[j]=t; }
+  var out=[], seen={};
+  idx.forEach(function(k){
+    var p, tries=0;
+    do{ p=TGEN[k](); tries++; }while(seen[p.html]&&tries<20);
+    seen[p.html]=1; out.push(p);
+  });
+  return out;
+}
+
+/* ============================================================
+   レベル別の出題
+   ============================================================ */
+var LV_NAME={1:'角の基本',2:'組み合わせ1',3:'組み合わせ2',4:'二等分線',5:'応用'};
+var LV_MAX=5;
+var LEVEL_GENS={
+  1:[[14,genCross],[8,genStraight],[22,genPar],[18,genTriSum],[18,genExt1],[20,genPoly]],
+  2:[[25,genKink],[25,genZig],[25,genBoom],[25,genExt2]],
+  3:[[34,genButterfly],[33,gen3b],[33,gen3c]],
+  4:[[30,gen4a],[25,gen4b],[25,gen4c],[20,gen4d]],
+  5:[[40,gen5a],[30,gen5b],[30,gen5c]]
+};
+function weighted(list){
+  var tot=0,i;
+  for(i=0;i<list.length;i++) tot+=list[i][0];
+  var r=Math.random()*tot;
+  for(i=0;i<list.length;i++){ r-=list[i][0]; if(r<=0) return list[i][1]; }
+  return list[list.length-1][1];
+}
+function genByLevel(lv){
+  for(var t=0;t<60;t++){
+    var p=weighted(LEVEL_GENS[lv])();
+    if(p) return p;
+  }
+  throw new Error('問題を作れませんでした（Level '+lv+'）');
+}
+
+/* ============================================================
+   採点（DOM に触らない）
+   f: {neg:bool, num:'', den:null|''}
+   ============================================================ */
+function parseField(f){
+  if(f.num===''&&f.den===null) return {st:'empty'};
+  if(f.num===''||(f.den!==null&&f.den==='')) return {st:'part'};
+  var nn=parseInt(f.num,10);
+  if(f.neg) nn=-nn;
+  if(f.den===null) return {st:'ok',v:R(nn,1),red:true};
+  var dd=parseInt(f.den,10);
+  if(dd===0) return {st:'zero'};
+  return {st:'ok',v:R(nn,dd),red:true};
+}
+/* 戻り値 {st:'incomplete',msg} | {st:'done',ok:bool,msg} */
+function mark(p,fs){
+  var ps=fs.map(parseField);
+  if(ps[0].st==='empty') return {st:'incomplete',msg:'答えを入力してください。'};
+  if(ps[0].st!=='ok') return {st:'incomplete',msg:'答えを入力してください。'};
+  if(!req(ps[0].v,p.ans[0])){
+    var extra='', uv=ps[0].v.n, i;
+    if(p.alts){ for(i=0;i<p.alts.length;i++) if(p.alts[i].v===uv&&uv!==p.ans[0].n){ extra='<br>'+p.alts[i].m; break; } }
+    if(!extra&&p.deg!==undefined&&uv===180-p.deg&&uv>0&&p.lv>0) extra='<br>180° からひいた値（となりの角・補角）になっています。どの角が '+X+' かを図でもう一度たしかめよう。';
+    return {st:'done',ok:false,msg:'❌ おしい！正解は <span class="math">'+p.say+'</span>'+extra};
+  }
+  return {st:'done',ok:true,msg:'🎉 正解！すばらしい！'};
+}
+var API={genByLevel:genByLevel,genTrainSet:genTrainSet,TGEN:TGEN,mark:mark,parseField:parseField,LEVEL_GENS:LEVEL_GENS,
+  genCross:genCross,genStraight:genStraight,genPar:genPar,genTriSum:genTriSum,genExt1:genExt1,genPoly:genPoly,
+  genKink:genKink,genZig:genZig,genBoom:genBoom,genExt2:genExt2,genButterfly:genButterfly,gen3b:gen3b,gen3c:gen3c,
+  gen4a:gen4a,gen4b:gen4b,gen4c:gen4c,gen4d:gen4d,gen5a:gen5a,gen5b:gen5b,gen5c:gen5c,
+  R:R,req:req,gcd:gcd,LV_MAX:LV_MAX,renderFig:renderFig,FW:FW,FH:FH};
+/*GEN-END*/
+
+/* ============================================================
+   レベル管理（直近10問のスライディングウィンドウ）
+   昇格 9〜10 / 維持 6〜8 / 降格 0〜5、レベル変更時はウィンドウをリセット
+   ============================================================ */
+var KEY='kakudo-drill-v1';
+var TKEY='kakudo-drill-v1-train';
+var st={level:1,win:[],total:0,ok:0,mode:'level'};
+var T={best:null,last:null};          /* 計算トレーニングの記録（ms） */
+
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){
+      var o=JSON.parse(raw);
+      if(o&&o.level>=1&&o.level<=LV_MAX){
+        st.level=o.level;
+        st.win=Array.isArray(o.win)?o.win.slice(-10):[];
+        st.total=o.total||0; st.ok=o.ok||0;
+      }
+    }
+  }catch(e){}
+  try{
+    var rt=localStorage.getItem(TKEY);
+    if(rt){
+      var t=JSON.parse(rt);
+      if(t){
+        T.best=(typeof t.best==='number')?t.best:null;
+        T.last=(t.last&&typeof t.last.ms==='number')?{ms:t.last.ms,ok:t.last.ok|0}:null;
+      }
+    }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify({level:st.level,win:st.win,total:st.total,ok:st.ok})); }catch(e){}
+}
+function saveT(){
+  try{ localStorage.setItem(TKEY,JSON.stringify(T)); }catch(e){}
+}
+
+function record(correct){
+  st.total++; if(correct) st.ok++;
+  st.win.push(correct);
+  var note='';
+  if(st.win.length>=10){
+    var c=0;
+    for(var i=0;i<st.win.length;i++) if(st.win[i]) c++;
+    if(c>=9){
+      if(st.level<LV_MAX){ st.level++; st.win=[]; note='🎉 レベルアップ！ Level '+st.level+' へ'; }
+      else{ st.win=[]; note='🏆 Level '+LV_MAX+' を維持中。この調子！'; }
+    }else if(c<=5){
+      if(st.level>1){ st.level--; st.win=[]; note='📘 Level '+st.level+' に戻って基礎固めをしよう'; }
+      else{ st.win=[]; note='📘 Level 1 でもう少し練習しよう'; }
+    }else{
+      st.win.shift();
+    }
+  }
+  save();
+  return note;
+}
+
+/* ============================================================
+   画面
+   ============================================================ */
+var $=function(id){return document.getElementById(id);};
+var qbox=$('qbox'), result=$('result'), sol=$('sol'), solBody=$('sol-body');
+var btnCheck=$('btn-check'), btnNext=$('btn-next'), btnSol=$('btn-sol');
+var ansRow=$('ansrow'), pad=$('pad'), panelPlay=$('play'), panelTrain=$('train-panel');
+var cur=null, answered=false, pendingNote='', lastHtml='';
+var tr={phase:'idle',list:[],i:0,t0:0,res:[],timer:null,wait:null,lock:false};
+
+function fmtT(ms){
+  var t=Math.floor(ms/100), m=Math.floor(t/600), s=Math.floor((t%600)/10), d=t%10;
+  return m+':'+(s<10?'0':'')+s+'.'+d;
+}
+
+function renderStatus(){
+  var w=$('win'); w.innerHTML='';
+  var i;
+  if(st.mode==='train'){
+    $('lv').innerHTML='角の暗算<small>レベル判定なし</small>';
+    var nok=0;
+    for(i=0;i<10;i++){
+      var e=document.createElement('i');
+      if(i<tr.res.length){ e.className=tr.res[i].ok?'o':'x'; if(tr.res[i].ok) nok++; }
+      w.appendChild(e);
+    }
+    var m;
+    if(tr.phase==='run') m='<b id="tmr" style="color:#6d28d9;font-variant-numeric:tabular-nums;font-size:15px">'+fmtT(performance.now()-tr.t0)+'</b>　'+(tr.i+1)+' / 10 問目　正解 '+nok;
+    else if(tr.phase==='done') m='おつかれさま';
+    else m='10問タイムアタック';
+    $('msg').innerHTML=m;
+    return;
+  }
+  $('lv').innerHTML='Level '+st.level+'<small>'+LV_NAME[st.level]+'</small>';
+  for(i=0;i<10;i++){
+    var e2=document.createElement('i');
+    if(i<st.win.length) e2.className=st.win[i]?'o':'x';
+    w.appendChild(e2);
+  }
+  var c=0; for(var j=0;j<st.win.length;j++) if(st.win[j]) c++;
+  var base='直近 '+st.win.length+'/10 問中 '+c+' 問正解';
+  $('msg').innerHTML=pendingNote?('<b style="color:#5b21b6">'+pendingNote+'</b>'):base;
+}
+
+/* ============================================================
+   答えの入力（アプリ内テンキー）
+   - 入力欄はすべて readonly なのでソフトキーボードは出ない
+   - 「選択中の欄」は DOM のフォーカスではなく curF で管理する
+   - 分数：「分数」キーで欄が 分子／分母 に分かれる。数を入れたあと「分数」を押すと分母に移る
+   - マイナスは一方向（押すと符号がマイナスになる。戻すときは ⌫ か C）
+   ============================================================ */
+var FS=[], curF=null;
+
+function buildForm(p){
+  ansRow.innerHTML=''; FS=[]; curF=null;
+  p.form.forEach(function(it){
+    if(it.t==='l'){
+      var sp=document.createElement('span'); sp.className='albl'; sp.innerHTML=it.h; ansRow.appendChild(sp);
+      return;
+    }
+    var f={frac:it.frac,maxd:it.maxd,st:{neg:false,num:'',den:null},sub:'n'};
+    var el=document.createElement('div'); el.className='fld';
+    el.innerHTML='<span class="sg">−</span><div class="stk"><input type="text" class="in-n" readonly inputmode="none">'+
+                 '<div class="bar"></div><input type="text" class="in-d" readonly inputmode="none"></div>';
+    f.el=el; f.sg=el.querySelector('.sg'); f.inN=el.querySelector('.in-n'); f.inD=el.querySelector('.in-d');
+    f.inN.addEventListener('pointerdown',function(){ if(!answered){ f.sub='n'; setField(f); } });
+    f.inD.addEventListener('pointerdown',function(){ if(!answered){ f.sub='d'; setField(f); } });
+    FS.push(f); ansRow.appendChild(el);
+  });
+  $('anote').innerHTML=p.note||'';
+}
+function refreshField(f){
+  var s=f.st;
+  f.sg.className='sg'+(s.neg?' neg':'');
+  f.inN.value=s.num; f.inD.value=(s.den===null)?'':s.den;
+  f.el.className='fld'+(s.den!==null?' isfrac':'');
+  f.inN.className='in-n'+((f===curF&&f.sub==='n')?' active':'');
+  f.inD.className='in-d'+((f===curF&&f.sub==='d')?' active':'');
+}
+function setField(f){
+  curF=f;
+  for(var i=0;i<FS.length;i++) refreshField(FS[i]);
+}
+
+function padPress(k){
+  if(answered||!curF) return;
+  if(result.dataset.flash){ result.style.display='none'; delete result.dataset.flash; }
+  var f=curF, s=f.st;
+  if(k==='C'){ s.num=''; }
+  else if(k==='B'){ if(s.num.length) s.num=s.num.slice(0,-1); }
+  else{
+    if(s.num.length>=f.maxd) return;
+    s.num=(s.num==='0')?k:s.num+k;
+  }
+  setField(f);
+}
+
+pad.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-k]'):null;
+  if(b) padPress(b.getAttribute('data-k'));
+});
+
+function fieldText(s){
+  if(s.num==='') return '（空）';
+  return (s.neg?'−':'')+((s.den===null)?s.num:frac(s.num,(s.den===''?'?':s.den)));
+}
+function userText(p){
+  var h='', fi=0;
+  p.form.forEach(function(it){
+    if(it.t==='l'){ if(it.h!=='答え') h+=' '+it.h+' '; }
+    else { h+=fieldText(FS[fi].st); fi++; }
+  });
+  return h.replace(/\s+/g,' ').replace(/ °/g,'°').trim();
+}
+
+function renderSteps(steps,target){
+  var h='';
+  for(var i=0;i<steps.length;i++){
+    h+='<div class="step"><div class="lb">'+(i+1)+'. '+steps[i].lb+'</div><div class="bd">'+steps[i].bd+'</div></div>';
+  }
+  if(target===undefined) solBody.innerHTML=h; else return h;
+}
+
+function setPanel(which){
+  panelPlay.style.display=(which==='play')?'':'none';      /* '' = CSS の指定にまかせる（横向きでは2列の grid） */
+  panelTrain.style.display=(which==='train')?'block':'none';
+}
+
+function showQuestion(){
+  answered=false;
+  delete result.dataset.flash;
+  qbox.innerHTML=cur.html;
+  qbox.className='qbox math';
+  buildForm(cur);
+  result.style.display='none';
+  sol.className='sol'; solBody.innerHTML='';
+  btnSol.style.display='none';
+  btnCheck.style.display='block'; btnCheck.disabled=false;
+  btnNext.style.display='none';
+  pad.style.display='grid';
+  setField(FS[0]);
+}
+
+function newProblem(){
+  if(st.mode==='train') return;
+  clearPad(false);                 /* 次の問題に進んだら手書きメモを自動で消す */
+  var tries=0;
+  do{ cur=genByLevel(st.level); tries++; }while(cur.html===lastHtml&&tries<6);
+  lastHtml=cur.html;
+  showQuestion();
+  renderStatus();
+}
+
+function check(){
+  if(answered||!cur) return;
+  var res=mark(cur,FS.map(function(f){return f.st;}));
+  if(res.st==='incomplete'){ flashMsg(res.msg); return; }
+  var correct=res.ok;
+  answered=true;
+  pendingNote=record(correct);
+
+  /* 採点したらテンキーを片づけて、解説に縦の場所を譲る */
+  pad.style.display='none';
+  setField(null);
+
+  result.style.display='block';
+  result.className='result '+(correct?'ok':'ng');
+  result.innerHTML=res.msg;
+
+  renderSteps(cur.steps());
+  btnSol.style.display='block';
+  if(correct){
+    btnSol.textContent='解き方を見る';
+  }else{
+    /* 間違えたときは自動で解説を開く */
+    btnSol.textContent='解き方を閉じる';
+    sol.className='sol show';
+  }
+  btnCheck.style.display='none';
+  btnNext.style.display='block';
+  renderStatus();
+  pendingNote='';
+}
+
+function flashMsg(m){
+  result.dataset.flash='1';
+  result.style.display='block';
+  result.className='result ng';
+  result.innerHTML=m;
+}
+
+/* ============================================================
+   計算トレーニング（10問タイムアタック）
+   ============================================================ */
+function stopTimer(){
+  if(tr.timer){ clearInterval(tr.timer); tr.timer=null; }
+  if(tr.wait){ clearTimeout(tr.wait); tr.wait=null; }    /* 誤答の正解表示（約1秒）の待ち */
+}
+
+function showTrainStart(){
+  stopTimer(); tr.phase='idle'; tr.res=[]; tr.lock=false;
+  setField(null); answered=true;
+  setPanel('train');
+  var h='<h3>角の暗算</h3>'+
+    '<p>角度の問題で毎回使う計算だけを、10問まとめてタイムアタック。</p>'+
+    '<ul><li>三角形・一直線・四角形の残りの角、半分、多角形、外角・同傍内角が、まざって出ます。</li>'+
+    '<li>答えを入れて、大きな「→」キーで判定。正解ならすぐ次の問題です。</li>'+
+    '<li>間違えたら、正しい答えを少し見せて次へ。解説は最後にまとめて出ます。</li>'+
+    '<li>レベルの判定には影響しません。</li></ul>'+
+    '<div class="rec"><div>自己ベスト<b>'+(T.best===null?'まだなし':fmtT(T.best))+'</b>（全問正解のとき）</div>'+
+    '<div>前回<b>'+(T.last?fmtT(T.last.ms):'まだなし')+'</b>'+(T.last?'（'+T.last.ok+' / 10 問正解）':'')+'</div></div>'+
+    '<button class="btn-next" id="tr-start" type="button" style="margin-top:0">開始</button>';
+  panelTrain.innerHTML=h;
+  $('tr-start').addEventListener('click',startTrain);
+  renderStatus();
+}
+
+function startTrain(){
+  stopTimer();
+  tr.list=genTrainSet(); tr.i=0; tr.res=[]; tr.lock=false;
+  tr.t0=performance.now(); tr.phase='run';
+  setPanel('play');
+  btnCheck.className='btn-check arrow'; btnCheck.textContent='→';
+  showTrainQ();
+  tr.timer=setInterval(function(){
+    var e=$('tmr'); if(e) e.textContent=fmtT(performance.now()-tr.t0);
+  },100);
+}
+
+function showTrainQ(){
+  clearPad(false);
+  cur=tr.list[tr.i];
+  showQuestion();
+  renderStatus();
+}
+
+function trainCheck(skip){
+  if(tr.phase!=='run'||tr.lock||answered) return;
+  var p=cur, res;
+  if(skip){
+    res={st:'done',ok:false,msg:'❌ 正解は <span class="math">'+p.say+'</span>'};
+  }else{
+    res=mark(p,FS.map(function(f){return f.st;}));
+    if(res.st==='incomplete'){ flashMsg(res.msg); return; }
+  }
+  tr.res.push({ok:res.ok,user:skip?'（スキップ）':userText(p),p:p});
+  if(res.ok){
+    renderStatus();
+    nextTrainQ();
+    if(tr.phase==='run'){
+      qbox.className='qbox math okflash';
+      setTimeout(function(){ qbox.className='qbox math'; },180);
+    }
+  }else{
+    tr.lock=true; answered=true;
+    setField(null);
+    result.style.display='block'; result.className='result ng'; result.innerHTML=res.msg;
+    renderStatus();
+    tr.wait=setTimeout(function(){ tr.wait=null; tr.lock=false; nextTrainQ(); },1100);
+  }
+}
+function nextTrainQ(){
+  if(tr.phase!=='run') return;
+  if(tr.i>=9){ endTrain(); return; }
+  tr.i++;
+  showTrainQ();
+}
+
+function endTrain(){
+  stopTimer();
+  var ms=Math.round(performance.now()-tr.t0);
+  tr.phase='done';
+  var ok=0, i;
+  for(i=0;i<tr.res.length;i++) if(tr.res[i].ok) ok++;
+  var prev=T.last, newBest=false;
+  if(ok===10&&(T.best===null||ms<T.best)){ T.best=ms; newBest=true; }
+  T.last={ms:ms,ok:ok}; saveT();
+
+  var h='<h3>結果</h3><div class="big">'+fmtT(ms)+'</div>'+
+        '<div style="font-size:15px;margin-top:4px">正解 <b>'+ok+' / 10</b></div>';
+  if(newBest) h+='<div class="newbest">🏆 自己ベスト更新！</div>';
+  else if(ok<10) h+='<div style="font-size:12px;color:var(--sub);margin-top:6px">全問正解のときだけ自己ベストに入ります</div>';
+  h+='<div class="rec"><div>自己ベスト<b>'+(T.best===null?'まだなし':fmtT(T.best))+'</b></div>'+
+     '<div>前回<b>'+(prev?fmtT(prev.ms):'なし')+'</b></div></div>';
+  if(prev){
+    var d=(ms-prev.ms)/1000, dc=ok-prev.ok, fast=d<=0;
+    h+='<div class="diff '+(fast?'fast':'slow')+'">前回より '+Math.abs(d).toFixed(1)+' 秒 '+(fast?'はやい':'おそい')+
+       '　（正解 '+(dc>0?'+'+dc:(dc<0?'−'+Math.abs(dc):'±0'))+' 問）</div>';
+  }else{
+    h+='<div class="diff" style="color:var(--sub)">前回の記録はありません。これが基準になります。</div>';
+  }
+  h+='<button class="btn-next" id="tr-again" type="button" style="margin-top:4px">もう一度（10問）</button>';
+  var wrong=tr.res.filter(function(r){return !r.ok;});
+  if(wrong.length){
+    h+='<h3 style="margin-top:22px;font-size:15px">間違えた問題（'+wrong.length+'問）</h3>';
+    wrong.forEach(function(r){
+      h+='<div class="wi"><div class="q">'+r.p.html+'</div>'+
+         '<div class="ans">あなたの答え：<span class="bad math">'+r.user+'</span>　正解：<span class="good math">'+r.p.say+'</span></div>'+
+         renderSteps(r.p.steps(),true)+'</div>';
+    });
+  }else{
+    h+='<p style="margin-top:14px;font-weight:700;color:#15803d">全問正解！すばらしい！</p>';
+  }
+  setField(null); answered=true;
+  panelTrain.innerHTML=h;
+  panelTrain.scrollTop=0;
+  var lf=document.querySelector('.left'); if(lf) lf.scrollTop=0;
+  $('tr-again').addEventListener('click',startTrain);
+  setPanel('train');
+  renderStatus();
+}
+
+function enterTrain(){
+  st.mode='train';
+  var b=$('btn-train-mode'); b.className='btn btn-g on'; b.textContent='レベル出題に戻す';
+  showTrainStart();
+}
+function leaveTrain(){
+  stopTimer(); tr.phase='idle'; tr.lock=false;
+  st.mode='level';
+  var b=$('btn-train-mode'); b.className='btn btn-g'; b.textContent='角の暗算';
+  setPanel('play');
+  btnCheck.className='btn-check'; btnCheck.textContent='答え合わせ';
+  newProblem();
+}
+
+/* --- ソフトキーボードの制御 ---------------------------------
+   canvas は描画のため pointerdown で preventDefault しており、
+   「タップでフォーカスが外れる」標準動作まで止まってしまう。
+   そのため入力欄以外に触れたら明示的に blur してキーボードを閉じる。
+   （capture 段階なので canvas の preventDefault より先に動く） */
+function blurInputs(){
+  var a=document.activeElement;
+  if(a&&a.tagName==='INPUT') a.blur();
+}
+document.addEventListener('pointerdown',function(e){
+  if(e.target&&e.target.tagName==='INPUT') return;
+  blurInputs();
+},true);
+
+btnCheck.addEventListener('click',function(){
+  if(st.mode==='train') trainCheck(false); else check();
+});
+btnNext.addEventListener('click',newProblem);
+$('btn-skip').addEventListener('click',function(){
+  if(st.mode==='train'){ trainCheck(true); return; }
+  newProblem();
+});
+btnSol.addEventListener('click',function(){
+  var open=sol.className.indexOf('show')>=0;
+  sol.className=open?'sol':'sol show';
+  btnSol.textContent=open?'解き方を見る':'解き方を閉じる';
+});
+$('btn-train-mode').addEventListener('click',function(){
+  if(st.mode==='train') leaveTrain(); else enterTrain();
+});
+$('btn-reset').addEventListener('click',function(){
+  if(!window.confirm('レベルと進捗（角の暗算の記録もふくむ）をリセットします。よろしいですか？')) return;
+  st.level=1; st.win=[]; st.total=0; st.ok=0; save();
+  T.best=null; T.last=null; saveT();
+  if(st.mode==='train') showTrainStart(); else newProblem();
+});
+
+/* 外付けキーボードがつながっている場合の補助（iPad単体では使わない） */
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(st.mode==='train'){
+      if(tr.phase==='run') trainCheck(false); else if(tr.phase==='idle') startTrain();
+      return;
+    }
+    if(answered) newProblem(); else check();
+    return;
+  }
+  if(answered) return;
+  if(e.key>='0'&&e.key<='9') padPress(e.key);
+  else if(e.key==='Escape'||e.key==='Delete') padPress('C');
+  else if(e.key==='Backspace') padPress('B');
+});
+
+/* ============================================================
+   手書きメモ（Canvas）
+   - Pointer Events で Apple Pencil / 指の両対応
+   - ペン使用中は指入力を無視（パームリジェクション）
+   - devicePixelRatio 対応でにじみを解消
+   - 画面回転・リサイズでも描いた内容を保持
+   ============================================================ */
+var canvas=$('canvas'), ctx=canvas.getContext('2d');
+var wrap=canvas.parentElement;
+var cssW=0, cssH=0;
+
+function penStyle(){
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='#1e293b'; ctx.lineWidth=2.2;
+}
+function resizeCanvas(){
+  var r=wrap.getBoundingClientRect();
+  var dpr=window.devicePixelRatio||1;
+  var nw=Math.max(1,Math.floor(r.width)), nh=Math.max(1,Math.floor(r.height));
+  if(nw===cssW&&nh===cssH&&canvas.width===Math.round(nw*dpr)) return;
+  dropUndo();          /* 解像度が変わるとスナップショットが使えなくなる */
+
+  var snap=null;
+  if(canvas.width>0&&canvas.height>0&&cssW>0){
+    snap=document.createElement('canvas');
+    snap.width=canvas.width; snap.height=canvas.height;
+    snap.getContext('2d').drawImage(canvas,0,0);
+  }
+  var oldW=cssW, oldH=cssH;
+
+  canvas.width=Math.round(nw*dpr);
+  canvas.height=Math.round(nh*dpr);
+  canvas.style.width=nw+'px';
+  canvas.style.height=nh+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  penStyle();
+
+  if(snap&&oldW>0&&oldH>0) ctx.drawImage(snap,0,0,oldW,oldH);
+  cssW=nw; cssH=nh;
+}
+
+var drawing=false, activeId=null, lastPen=-1e9;
+function pos(e){
+  var r=canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+canvas.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='pen') lastPen=performance.now();
+  else if(e.pointerType==='touch'&&performance.now()-lastPen<1500) return; /* 手のひら誤爆を防ぐ */
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  e.preventDefault();
+  dropUndo();          /* 描き始めたら「元に戻す」は引っこめる（新しい線が消えてしまうため） */
+  activeId=e.pointerId; drawing=true;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  var p=pos(e);
+  ctx.beginPath(); ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x+0.01,p.y+0.01); ctx.stroke();   /* 点だけのタップも描画 */
+},{passive:false});
+
+canvas.addEventListener('pointermove',function(e){
+  if(!drawing||e.pointerId!==activeId) return;
+  if(e.pointerType==='pen') lastPen=performance.now();
+  e.preventDefault();
+  var evts=(e.getCoalescedEvents?e.getCoalescedEvents():null)||[e];
+  for(var i=0;i<evts.length;i++){
+    var p=pos(evts[i]);
+    ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+},{passive:false});
+
+function endStroke(e){
+  if(e.pointerId!==activeId) return;
+  drawing=false; activeId=null;
+  ctx.beginPath();
+}
+canvas.addEventListener('pointerup',endStroke);
+canvas.addEventListener('pointercancel',endStroke);
+canvas.addEventListener('pointerleave',endStroke);
+
+/* --- 消す／元に戻す -----------------------------------------
+   「メモを消す」は取り消せない操作なので、手動で消したときだけ
+   直前の状態を1枚だけ持っておき「元に戻す」を出す。
+   問題を切り替えたときの自動クリアでは出さない
+   （前の問題のメモが復活するのは誤りなので）。 */
+var undoSnap=null, btnUndo=$('btn-undo');
+
+function showUndo(on){ btnUndo.className='ctool undo'+(on?' on':''); }
+function dropUndo(){ if(undoSnap){ undoSnap=null; showUndo(false); } }
+
+function snapshot(){
+  if(!canvas.width||!canvas.height) return null;
+  var c=document.createElement('canvas');
+  c.width=canvas.width; c.height=canvas.height;
+  c.getContext('2d').drawImage(canvas,0,0);
+  return c;
+}
+/* 内部座標は setTransform(dpr) がかかっているので、
+   スナップショットの出し入れは必ず等倍に戻してから行う */
+function wipe(){
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.restore();
+  ctx.beginPath();
+  penStyle();
+}
+
+function clearPad(manual){
+  if(!ctx||!canvas.width) return;
+  drawing=false; activeId=null;
+  if(manual){ undoSnap=snapshot(); showUndo(!!undoSnap); }
+  else dropUndo();
+  wipe();
+}
+function undoClear(){
+  if(!undoSnap) return;
+  drawing=false; activeId=null;
+  wipe();
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(undoSnap,0,0);
+  ctx.restore();
+  ctx.beginPath();
+  penStyle();
+  dropUndo();
+}
+$('btn-clear').addEventListener('click',function(){ clearPad(true); });
+btnUndo.addEventListener('click',undoClear);
+
+if(window.ResizeObserver){
+  new ResizeObserver(resizeCanvas).observe(wrap);
+}
+window.addEventListener('resize',resizeCanvas);
+window.addEventListener('orientationchange',function(){ setTimeout(resizeCanvas,300); });
+
+/* ============================================================
+   起動
+   ============================================================ */
+load();
+resizeCanvas();
+newProblem();
+
+/* Service Worker（オフライン動作。file:// では登録できないので握りつぶす） */
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
