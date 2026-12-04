@@ -232,7 +232,7 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
   .card h2.h-ans{margin-top:10px}
   .qask{margin-top:4px}
 }
-/* ===== 横画面（幅が高さより大きいとき） =====
+/* ===== 横画面（横向き、かつ幅 701px 以上） =====
    左の列: 上に問題（図・問題文）、その下に答えの入力・テンキー・答え合わせ／次へ・判定・解説。
    右の列: 計算メモ（手書き）。左は画面の約42%、残りが計算メモ。縦画面の配置は変えない。
    高さが足りない iPad でも、問題から「答え合わせ」までスクロールなしで見えるように、
@@ -1744,6 +1744,7 @@ function refreshField(f){
 function setField(f){
   curF=f;
   for(var i=0;i<FS.length;i++) refreshField(FS[i]);
+  fitFigure();            /* 欄が分数で2段になる／戻ると高さが変わるので、図の高さを取り直す */
 }
 
 function padPress(k){
@@ -1786,7 +1787,7 @@ function renderSteps(steps,target){
 }
 
 function setPanel(which){
-  panelPlay.style.display=(which==='play')?'':'none';      /* '' = CSS の指定にまかせる（横向きでは2列の grid） */
+  panelPlay.style.display=(which==='play')?'':'none';      /* '' = CSS の指定にまかせる */
   panelTrain.style.display=(which==='train')?'block':'none';
 }
 
