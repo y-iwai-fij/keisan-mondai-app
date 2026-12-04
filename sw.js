@@ -4,7 +4,7 @@
    スコープはルート（./）。メニューと renritsu/・ichiji/・kakudo/ をまとめて覆う。
    ドリルを足したら ASSETS に './<フォルダ>/' と './<フォルダ>/index.html' を足し、
    どれかを更新したら CACHE の版番号を上げること。 */
-var CACHE = 'keisan-drill-v2';
+var CACHE = 'keisan-drill-v3';
 var ASSETS = [
   './',
   './index.html',

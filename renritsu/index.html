@@ -81,6 +81,7 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .card h2{font-size:11px;font-weight:800;color:var(--sub);letter-spacing:.12em;margin-bottom:10px}
+.card h2.h-ans{margin-top:16px}
 
 /* ===== math ===== */
 .math{font-family:"Times New Roman",Times,serif;font-size:26px;line-height:1.75}
@@ -179,6 +180,27 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
   background-image:linear-gradient(#eef2f7 1px,transparent 1px),linear-gradient(90deg,#eef2f7 1px,transparent 1px);
   background-size:24px 24px;
 }
+/* ===== 横画面（幅が高さより大きいとき） =====
+   左の列: 上に問題、その下に答えの入力・テンキー・答え合わせ／次へ・判定・解説。
+   右の列: 計算メモ（手書き）。左は画面の約42%、残りが計算メモ。縦画面の配置は変えない。
+   高さが足りない iPad でも「答え合わせ」までスクロールなしで見えるように、上の帯とテンキーを低くする。 */
+@media (orientation:landscape) and (min-width:701px){
+  :root{--padh:46px}
+  @supports (height:1dvh){ :root{--padh:clamp(40px,6.2dvh,56px)} }
+  header{padding-top:calc(6px + var(--safe-t));padding-bottom:6px}
+  .status{padding-top:4px;padding-bottom:4px}
+  .lv small{display:inline;margin-left:6px}
+  main{padding-top:10px;padding-bottom:calc(10px + var(--safe-b))}
+  .left{width:42%;min-width:360px}
+  .card{padding:12px 14px}
+  .card h2{display:none}
+  .qbox{padding:8px 12px;min-height:80px;margin-bottom:10px}
+  .ansrow{margin-bottom:8px}
+  .pad button{height:var(--padh)}
+  .pad{gap:7px;margin-bottom:10px}
+  .btn-check,.btn-next{padding:11px}
+  .result{margin-top:8px;padding:9px}
+}
 </style>
 </head>
 <body>
@@ -208,7 +230,7 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
       <h2>問題</h2>
       <div class="qbox math" id="qbox"></div>
 
-      <h2 style="margin-top:16px">答えを入力</h2>
+      <h2 class="h-ans">答えを入力</h2>
 
       <!-- 入力欄は readonly。iOS ではソフトキーボードが出ないため、
            値はすべて下のテンキーから入れる -->

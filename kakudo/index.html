@@ -232,13 +232,30 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
   .card h2.h-ans{margin-top:10px}
   .qask{margin-top:4px}
 }
-/* iPad を横向きに使うとき（高さが足りない）は、左に問題・右に答え欄とテンキーの2列にして、
-   スクロールなしで「→／答え合わせ」まで届くようにする */
-@media (min-width:900px) and (orientation:landscape){
-  .left{width:660px}
-  #play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
-  .card h2.h-ans{margin-top:0}
-  .asvg{max-height:none}
+/* ===== 横画面（幅が高さより大きいとき） =====
+   左の列: 上に問題（図・問題文）、その下に答えの入力・テンキー・答え合わせ／次へ・判定・解説。
+   右の列: 計算メモ（手書き）。左は画面の約42%、残りが計算メモ。縦画面の配置は変えない。
+   高さが足りない iPad でも、問題から「答え合わせ」までスクロールなしで見えるように、
+   上の帯とテンキーを低くし、問題の図はスクリプト（fitFigure）が「左の列に収まる高さ」まで縮める。 */
+@media (orientation:landscape) and (min-width:701px){
+  :root{--padh:46px}
+  @supports (height:1dvh){ :root{--padh:clamp(40px,6.2dvh,56px)} }
+  header{padding-top:calc(6px + var(--safe-t));padding-bottom:6px}
+  .status{padding-top:4px;padding-bottom:4px}
+  .lv small{display:inline;margin-left:6px}
+  main{padding-top:10px;padding-bottom:calc(10px + var(--safe-b))}
+  .left{width:42%;min-width:360px}
+  .card{padding:12px 14px}
+  .card h2{display:none}
+  .qbox .asvg{max-width:460px}
+  .qbox{padding:8px 10px;min-height:72px;margin-bottom:10px}
+  .pad button{height:var(--padh)}
+  .anote{min-height:0;margin-bottom:6px}
+  .anote:empty{display:none}
+  .pad{gap:7px;margin-bottom:10px}
+  .btn-check,.btn-next{padding:11px}
+  .btn-check.arrow{padding:6px}
+  .result{margin-top:8px;padding:9px}
 }
 </style>
 </head>
@@ -1773,6 +1790,23 @@ function setPanel(which){
   panelTrain.style.display=(which==='train')?'block':'none';
 }
 
+/* 横画面（左に問題・その下に入力・右に計算メモ）では、問題の図を「左の列に収まる高さ」まで縮める。
+   縦画面・解説を開いたあとは触らない（縦画面では前の指定を外す）。 */
+var mqLand=window.matchMedia('(orientation:landscape) and (min-width:701px)');
+function fitFigure(){
+  var svg=qbox.querySelector('svg');
+  if(!svg) return;
+  if(!mqLand.matches){ svg.style.maxHeight=''; return; }
+  if(answered||!svg.getClientRects().length) return;
+  svg.style.maxHeight='';
+  var left=document.querySelector('.left'), card=left.querySelector('.card');
+  var over=card.getBoundingClientRect().height-left.clientHeight;
+  if(over>0){
+    var h=svg.getBoundingClientRect().height;
+    svg.style.maxHeight=Math.max(120,Math.floor(h-over-2))+'px';
+  }
+}
+
 function showQuestion(){
   answered=false;
   delete result.dataset.flash;
@@ -1786,6 +1820,7 @@ function showQuestion(){
   btnNext.style.display='none';
   pad.style.display='grid';
   setField(FS[0]);
+  fitFigure();
 }
 
 function newProblem(){
@@ -2158,8 +2193,8 @@ btnUndo.addEventListener('click',undoClear);
 if(window.ResizeObserver){
   new ResizeObserver(resizeCanvas).observe(wrap);
 }
-window.addEventListener('resize',resizeCanvas);
-window.addEventListener('orientationchange',function(){ setTimeout(resizeCanvas,300); });
+window.addEventListener('resize',function(){ resizeCanvas(); fitFigure(); });
+window.addEventListener('orientationchange',function(){ setTimeout(function(){ resizeCanvas(); fitFigure(); },300); });
 
 /* ============================================================
    起動

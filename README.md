@@ -23,7 +23,7 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 リポジトリは `keisan-mondai-app`（Public）。`main` に push すれば GitHub Pages に反映されます（1〜2分）。
 初めて公開するときだけ：Settings → Pages → Source: **Deploy from a branch**、Branch: **main** / **/(root)** → Save。
 
-**どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v2';` の版番号を上げます**（例: `keisan-drill-v3`）。
+**どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v3';` の版番号を上げます**（例: `keisan-drill-v4`）。
 上げないと iPad に古い版が残ることがあります。iPad ではアプリを開き直すと、次の起動までに新しい版に入れ替わります。
 
 ## 2. iPad でアプリとして使えるようにする（1回だけ）
