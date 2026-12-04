@@ -111,8 +111,8 @@ main{flex:1;display:flex;gap:12px;padding:12px calc(12px + var(--safe-r)) calc(1
 .asvg .ar.m{stroke:#334155;stroke-width:1.5}
 .asvg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .asvg .al{font:700 14px -apple-system,"Hiragino Sans",sans-serif;fill:#5b21b6}
-.asvg .lx{font:italic 700 18px "Times New Roman",serif;fill:#ea580c}
-.asvg .vt{font:700 16px "Times New Roman",serif;fill:#0f172a}
+.asvg .lx{font:italic 700 17px "Times New Roman",serif;fill:#ea580c}
+.asvg .vt{font:700 15px "Times New Roman",serif;fill:#0f172a}
 .asvg .vt.it{font-style:italic}
 .asvg .mk{stroke:#334155;stroke-width:1.5}
 .asvg .mk.f{fill:#334155}
@@ -572,14 +572,17 @@ function renderFig(f){
     else if(o.a.kind==='x'){ w=12; h=19; }
     else { w=11; h=11; }
     var ok2=false, R0=o.a.r+7;
-    var maxR=o.a.r+(o.th<45?62:34);
-    for(R0=o.a.r+7;R0<=maxR&&!ok2;R0+=1.5){
-      var cx2=o.V[0]+R0*Math.cos(mid*D2R), cy2=o.V[1]-R0*Math.sin(mid*D2R);
-      var bx2=[cx2-w/2,cy2-h/2,cx2+w/2,cy2+h/2];
-      if(free(bx2)){
-        boxes.push(bx2); ok2=true;
-        if(o.a.kind==='m') marks.push({sym:o.a.sym,cx:cx2,cy:cy2,box:bx2});
-        else texts.push({t:(o.a.kind==='x'?'x':o.a.deg+'°'),cx:cx2,cy:cy2,box:bx2,cls:(o.a.kind==='x'?'lx':'al'),deg:o.a.deg});
+    var maxR=o.a.r+(o.th<45?62:34), offs=(o.th>=60)?[0,-o.th/4,o.th/4]:[0], oi;
+    for(oi=0;oi<offs.length&&!ok2;oi++){
+      var md2=mid+offs[oi];
+      for(R0=o.a.r+7;R0<=maxR&&!ok2;R0+=1.5){
+        var cx2=o.V[0]+R0*Math.cos(md2*D2R), cy2=o.V[1]-R0*Math.sin(md2*D2R);
+        var bx2=[cx2-w/2,cy2-h/2,cx2+w/2,cy2+h/2];
+        if(free(bx2)){
+          boxes.push(bx2); ok2=true;
+          if(o.a.kind==='m') marks.push({sym:o.a.sym,cx:cx2,cy:cy2,box:bx2});
+          else texts.push({t:(o.a.kind==='x'?'x':o.a.deg+'°'),cx:cx2,cy:cy2,box:bx2,cls:(o.a.kind==='x'?'lx':'al'),deg:o.a.deg});
+        }
       }
     }
     if(!ok2) return null;
@@ -1224,62 +1227,72 @@ function gen4d(){
 /* ============================================================
    Level 5：応用
    ============================================================ */
-/* 5-A：四角形 ABCD と、BA・CD の延長の交点 E、AD・BC の延長の交点 F、二等分線の交点 G */
-function gen5a(){
-  for(var g=0;g<800;g++){
-    var s=randInt(35,85), L=s+2*randInt(28,45);
-    if(L>150) continue;
-    var tot=360-s-L, lo=Math.max(60,tot-(156-s)), hi=Math.min(156-s,tot-60);
-    if(lo>hi) continue;
-    var b2=randInt(lo,hi), d2=tot-b2;
-    var pts=polyFromAngles([s,b2,L,d2]); if(!pts) continue;
-    var P1=pts[0],P2=pts[1],P3=pts[2],P4=pts[3];
-    var eI=isect(P1,dirOf(P1,P2),P4,dirOf(P4,P3)), fI=isect(P1,dirOf(P1,P4),P2,dirOf(P2,P3));
+/* 5-A：四角形 ABCD と、BA・CD の延長の交点 E、AD・BC の延長の交点 F、二等分線の交点 G
+   E は A・D の向こう（上）、F は D・C の向こう（右）。∠EGF ＝ 180° − (∠DAB + ∠BCD) ÷ 2 */
+function ptInQuad(q,P0,Q,R0,S){
+  var pts=[P0,Q,R0,S],sg=0,i;
+  for(i=0;i<4;i++){
+    var a=pts[i],b=pts[(i+1)%4],cr=(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]);
+    if(cr===0) return false;
+    if(sg===0) sg=cr>0?1:-1; else if((cr>0?1:-1)!==sg) return false;
+  }
+  return true;
+}
+function gen5a(fa,fc){
+  for(var g=0;g<1500;g++){
+    var al=(fa!==undefined)?fa:randInt(40,100), ga=(fc!==undefined)?fc:randInt(40,130);
+    if((al+ga)%2!==0) continue;
+    var hiB=Math.min(164-ga,164-al); if(hiB<50) continue;
+    var bb=randInt(50,hiB), dd=360-al-bb-ga;
+    if(dd<40||dd>160) continue;
+    /* 頂点は A→B→C→D の反時計回り */
+    var pts=null, tq2;
+    for(tq2=0;tq2<10&&!pts;tq2++) pts=polyFromAngles([al,bb,ga,dd]);
+    if(!pts) continue;
+    var A0=pts[0],B0=pts[1],C0=pts[2],D0=pts[3];
+    var eI=isect(B0,dirOf(B0,A0),C0,dirOf(C0,D0)), fI=isect(A0,dirOf(A0,D0),B0,dirOf(B0,C0));
     if(!eI||!fI) continue;
-    if(eI.s<=dst(P1,P2)||eI.t<=dst(P4,P3)||fI.s<=dst(P1,P4)||fI.t<=dst(P2,P3)) continue;
-    var EH=eI.p, FH=fI.p;
-    var dE=midDir(EH,P2,P3), dF=midDir(FH,P1,P2), gI=isect(EH,dE,FH,dF);
+    if(eI.s<=dst(B0,A0)||eI.t<=dst(C0,D0)||fI.s<=dst(A0,D0)||fI.t<=dst(B0,C0)) continue;
+    var E0=eI.p, F0=fI.p;
+    var gI=isect(E0,midDir(E0,B0,C0),F0,midDir(F0,A0,B0));
     if(!gI||gI.s<=0||gI.t<=0) continue;
-    var G=gI.p;
-    var diam=Math.max(dst(P1,P3),dst(P2,P4));
-    if(dst(EH,P3)>1.5*diam||dst(FH,P3)>1.5*diam) continue;
-    if(dst(G,P1)<0.22*diam||dst(G,P2)<0.22*diam||dst(G,P3)<0.22*diam||dst(G,P4)<0.22*diam) continue;
-    if(dst(EH,P2)<0.3*diam||dst(EH,P3)<0.3*diam||dst(FH,P3)<0.3*diam||dst(FH,P4)<0.3*diam) continue;
-    var normal=(rnd(2)===0);
-    /* 文字の割り当て：normal なら A=P1,B=P2,C=P3,D=P4,E=EH,F=FH。そうでなければ A=P3,C=P1,E=FH,F=EH */
-    var nm=normal?{P1:'A',P2:'B',P3:'C',P4:'D'}:{P1:'C',P2:'B',P3:'A',P4:'D'};
-    var eN=normal?'E':'F', fN=normal?'F':'E';
-    var Dc0={P1:P1,P2:P2,P3:P3,P4:P4,EH:EH,FH:FH,G:G};
-    var Dc=xform(Dc0,randInt(0,359),rnd(2)==1);
+    var G0=gI.p, diam=Math.max(dst(A0,C0),dst(B0,D0));
+    if(!ptInQuad(G0,A0,B0,C0,D0)) continue;
+    if(dst(E0,B0)>3.6*diam||dst(F0,B0)>3.6*diam) continue;
+    if(dst(G0,A0)<0.15*diam||dst(G0,B0)<0.15*diam||dst(G0,C0)<0.15*diam||dst(G0,D0)<0.15*diam) continue;
+    if(dst(E0,A0)<0.25*diam||dst(E0,D0)<0.25*diam||dst(F0,D0)<0.25*diam||dst(F0,C0)<0.25*diam) continue;
+    /* E が上・F が右になるように回す（だめなら鏡うつし） */
+    var cen=[(A0[0]+B0[0]+C0[0]+D0[0])/4,(A0[1]+B0[1]+C0[1]+D0[1])/4], Dc=null, mm;
+    for(mm=0;mm<2&&!Dc;mm++){
+      var T1=xform({A:A0,B:B0,C:C0,D:D0,E:E0,F:F0,G:G0,O:cen},0,mm===1);
+      var rot=90-dirOf(T1.O,T1.E)+randInt(-8,8);
+      var T2=xform(T1,rot,false);
+      if(T2.F[0]>T2.O[0]+0.2*diam&&T2.E[1]>Math.max(T2.A[1],T2.D[1])&&T2.F[0]>Math.max(T2.C[0],T2.D[0])) Dc=T2;
+    }
+    if(!Dc) continue;
     var f=newFig();
-    addSeg(f,Dc.P1,Dc.P2,'m'); addSeg(f,Dc.P2,Dc.P3,'m'); addSeg(f,Dc.P3,Dc.P4,'m'); addSeg(f,Dc.P4,Dc.P1,'m');
-    addSeg(f,Dc.P2,Dc.EH,'e'); addSeg(f,Dc.P3,Dc.EH,'e'); addSeg(f,Dc.P4,Dc.FH,'e'); addSeg(f,Dc.P3,Dc.FH,'e');
-    addSeg(f,Dc.EH,Dc.G,'b'); addSeg(f,Dc.FH,Dc.G,'b');
-    var pt={}; pt[nm.P1]=Dc.P1; pt[nm.P2]=Dc.P2; pt[nm.P3]=Dc.P3; pt[nm.P4]=Dc.P4; pt[eN]=Dc.EH; pt[fN]=Dc.FH; pt.G=Dc.G;
-    f.pts=pt; f.vl=['A','B','C','D','E','F','G'];
-    addArc(f,Dc.P1,Dc.P2,Dc.P4,'k',s);
-    addArc(f,Dc.P3,Dc.P2,Dc.P4,'k',L);
-    halves(f,Dc.EH,Dc.P2,Dc.G,Dc.P3,'●','g1',20);
-    halves(f,Dc.FH,Dc.P1,Dc.G,Dc.P2,'○','g2',20);
-    addArc(f,Dc.G,Dc.EH,Dc.FH,'x',(s+L)/2);
-    var ans=(s+L)/2, hv=(L-s)/2;
-    var far=nm.P1, near=nm.P3, eFar=eN, fFar=fN;
-    /* 凹んだ四角形は「far 頂点・EH・G・FH」。EH 側の三角形は EH,far,D、FH 側の三角形は FH,far,B */
-    var EHn=normal?'E':'F', FHn=normal?'F':'E';
-    var alpha=normal?s:L, gamma=normal?L:s;
+    addSeg(f,Dc.A,Dc.B,'m'); addSeg(f,Dc.B,Dc.C,'m'); addSeg(f,Dc.C,Dc.D,'m'); addSeg(f,Dc.D,Dc.A,'m');
+    addSeg(f,Dc.A,Dc.E,'e'); addSeg(f,Dc.D,Dc.E,'e'); addSeg(f,Dc.D,Dc.F,'e'); addSeg(f,Dc.C,Dc.F,'e');
+    addSeg(f,Dc.E,Dc.G,'b'); addSeg(f,Dc.F,Dc.G,'b');
+    f.pts=Dc; f.vl=['A','B','C','D','E','F','G'];
+    addArc(f,Dc.A,Dc.D,Dc.B,'k',al);
+    addArc(f,Dc.C,Dc.B,Dc.D,'k',ga);
+    halves(f,Dc.E,Dc.B,Dc.G,Dc.C,'●','g1',20);
+    halves(f,Dc.F,Dc.A,Dc.G,Dc.B,'○','g2',20);
+    addArc(f,Dc.G,Dc.E,Dc.F,'x',180-(al+ga)/2);
+    var ans=180-(al+ga)/2, hh=(360-al-ga)/2;
     var steps=function(){
       return [
-        {lb:'四角形 ABCD の内角の和は 360°',bd:lineHTML('∠ABC + ∠CDA = '+ar('360-('+alpha+'+'+gamma+')',tot))},
-        {lb:'三角形 '+EHn+far+'D と 三角形 '+FHn+far+'B の内角の和から、● と ○ を求める',
-         bd:lineHTML('三角形 '+EHn+far+'D：2● = 180° − ∠'+far+' − ∠D')+lineHTML('三角形 '+FHn+far+'B：2○ = 180° − ∠'+far+' − ∠B')+
-            lineHTML('2つをたして　2● + 2○ = 360° − 2 × ∠'+far+' − (∠B + ∠D)')+
-            lineHTML('2● + 2○ = '+ar('360-2*'+s+'-'+tot,L-s))+lineHTML('● + ○ = '+ar('('+L+'-'+s+')/2',hv))},
-        {lb:'へこんだ四角形 '+far+EHn+'G'+FHn+'：∠'+EHn+'G'+FHn+'（へこみの角）は、ほかの3つの角の和',
-         bd:lineHTML('∠'+EHn+'G'+FHn+' = ∠'+far+' + ● + ○')+lineHTML(X+' = '+ar(s+'+'+hv,ans))}
+        {lb:'三角形 EBC と 三角形 FAB の内角の和から、● と ○ を ∠B で表す',
+         bd:lineHTML('三角形 EBC：2● = 180° − ∠B − '+ga+'°　（∠BEC = 2●）')+lineHTML('三角形 FAB：2○ = 180° − '+al+'° − ∠B　（∠AFB = 2○）')+
+            lineHTML('たして　2● + 2○ = 360° − '+al+'° − '+ga+'° − 2 × ∠B')+
+            lineHTML('● + ○ = '+ar('(360-'+al+'-'+ga+')/2',hh)+'° − ∠B')},
+        {lb:'へこんだ四角形 BEGF（G がへこみ）：∠EGF は、ほかの3つの角の和',
+         bd:lineHTML('∠EGF = ∠B + ● + ○ = ∠B + ('+hh+'° − ∠B)　→　∠B は消える')+lineHTML(X+' = '+ar('180-('+al+'+'+ga+')/2',ans))}
       ];
     };
-    var txt='四角形 ABCD で、BA と CD の延長の交点を E、AD と BC の延長の交点を F とします。∠BEC の二等分線と ∠AFB の二等分線の交点を G とします。∠DAB = '+(normal?s:L)+'°、∠BCD = '+(normal?L:s)+'° のとき、∠'+X+'（= ∠EGF）の大きさを求めなさい。同じ印の角は等しい角です。';
-    var p=mkFig(5,'L5a',{s:s,L:L,b:b2,d:d2,normal:normal},f,txt,ans,steps);
+    var txt='四角形 ABCD で、BA と CD の延長の交点を E、AD と BC の延長の交点を F とします。∠BEC の二等分線と ∠AFB の二等分線の交点を G とします。∠DAB = '+al+'°、∠BCD = '+ga+'° のとき、∠'+X+'（= ∠EGF）の大きさを求めなさい。同じ印の角は等しい角です。';
+    var p=mkFig(5,'L5a',{al:al,ga:ga,bb:bb,dd:dd},f,txt,ans,steps);
     if(p) return p;
   }
 }

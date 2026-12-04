@@ -3,7 +3,7 @@
    → 更新は自動で反映され、オフラインでも起動できる。
    スコープはこのフォルダ（kakudo/）だけ。連立ドリル（ルート）・1次関数ドリル（ichiji/）とは別のキャッシュ。
    本体を更新したら CACHE の版番号を上げること。 */
-var CACHE = 'kakudo-drill-v1';
+var CACHE = 'kakudo-drill-v2';
 var ASSETS = [
   './',
   './index.html',
