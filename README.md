@@ -1,7 +1,13 @@
 # 計算ドリル（iPad 用）
 
-連立方程式・1次関数・角度の自動生成ドリルを**1つのアプリ**にまとめたものです。
-iPad のホーム画面のアイコンは1つ。開くとメニューが出て、ドリルを選びます。各ドリルの左上の「‹ メニュー」で戻ります。
+中学2年の数学（連立方程式・1次関数・角度）を iPad で練習するためのアプリです。問題はその場で自動で作られ、答え合わせと途中式つきの解説までアプリの中で終わります。
+3つのドリルを1つのアプリにまとめてあります。iPad のホーム画面のアイコンは1つ。開くとメニューが出て、ドリルを選びます。各ドリルの左上の「‹ メニュー」で戻ります。
+
+- 直近10問の正答率で、レベル（1〜5）が自動で上がったり下がったりします
+- 画面の右が手書きの計算メモです（Apple Pencil でも指でも書けます）
+- 会員登録もログインもありません。進捗は使っている iPad の中にだけ残り、外には送りません
+- 一度ネットにつないで開けば、そのあとはネットが無くても使えます
+
 GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mondai-app/`
 
 ## ファイル構成
@@ -16,20 +22,28 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 | `ichiji/` | 1次関数ドリル（`index.html`・`README.md`・`sw.js`） |
 | `kakudo/` | 角度ドリル（`index.html`・`README.md`・`sw.js`） |
 
-`ichiji/sw.js`・`kakudo/sw.js` は、以前フォルダごとに登録していた古い Service Worker を iPad から外すためだけのファイルです（消さない）。
+各ドリルの仕様は、それぞれのフォルダの `README.md`（[`renritsu/`](renritsu/README.md)・[`ichiji/`](ichiji/README.md)・[`kakudo/`](kakudo/README.md)）。
+
+`ichiji/sw.js`・`kakudo/sw.js` は、フォルダごとに登録されていた古い Service Worker を iPad から外すためだけのファイルです（消さない）。
 
 ## 1. 公開・更新の手順
 
 リポジトリは `keisan-mondai-app`（Public）。`main` に push すれば GitHub Pages に反映されます（1〜2分）。
-初めて公開するときだけ：Settings → Pages → Source: **Deploy from a branch**、Branch: **main** / **/(root)** → Save。
+初めて公開するときだけ：Settings → Pages → Source: Deploy from a branch、Branch: main / (root) → Save。
 
-**どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v4';` の版番号を上げます**（例: `keisan-drill-v5`）。
-上げないと iPad に古い版が残ることがあります。iPad ではアプリを開き直すと、次の起動までに新しい版に入れ替わります。
+どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v5';` の版番号を上げます（次は `keisan-drill-v6`）。上げないと、直したあとに開いていないドリルは、オフライン用の保存が古いまま残ります。
+名前の頭の `keisan-drill-` は変えません（`sw.js` が、この頭で前の版の保存を見分けているため）。
+
+iPad での動き（`sw.js`）：
+
+- ネットがあるとき：開くたびにネットから取り、オフライン用の保存も新しくします。GitHub Pages が10分までの控えを許しているので、公開の直後に開くと前の画面が出ることがあります。10分ほどおいて開き直すと新しくなります
+- ネットが無いとき：保存してあるものを出します。保存に無いページはメニューを出します
+- 版番号が上がったとき：全部のファイルを裏で取り直してから、前の版の保存を消します。途中で電波が切れて取れなかったファイルは、前の版の保存から写してから消すので、オフラインで開けるドリルは減りません。写したドリルは、次にネットのある所で開いたときに新しくなります
 
 ## 2. iPad でアプリとして使えるようにする（1回だけ）
 
-1. iPad の **Safari** で `https://y-iwai-fij.github.io/keisan-mondai-app/` を開く（**最初の1回はネットにつないで開く**。Service Worker がメニューと全ドリルのファイルを保存して、あとでオフラインでも動くようになります）
-2. **共有ボタン**（□に↑）→ **「ホーム画面に追加」**
+1. iPad の Safari で `https://y-iwai-fij.github.io/keisan-mondai-app/` を開く（最初の1回はネットにつないで開く。Service Worker がメニューと全ドリルのファイルを保存して、あとでオフラインでも動くようになります）
+2. 共有ボタン（□に↑）→「ホーム画面に追加」
 3. 以後、ホーム画面のアイコンから全画面で起動します。メニュー → ドリル → メニューの行き来も、全画面のままです
 
 すでにホーム画面にある連立ドリルのアイコンは、そのまま開くとメニューが出ます（追加し直す必要はありません。アイコンの名前と絵は前のままです）。
@@ -41,13 +55,25 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
    - `<head>` に `<link rel="manifest" href="../manifest.webmanifest">` と `<link rel="apple-touch-icon" href="../icon-180.png">`
    - ヘッダーに戻るボタン `<a class="btn btn-g menu-back" href="../">‹ メニュー</a>`（既存のドリルのヘッダーを見本にする）
    - Service Worker は `../sw.js` を登録する（既存のドリルの末尾の登録部分を写す）
-2. ルートの `index.html` の `DRILLS` に1行足す（`dir`・`name`・`color`・`key`・`desc`。`key` はそのドリルが進捗を保存する localStorage のキー）
+2. ルートの `index.html` の `DRILLS` に1行足す（`dir`・`name`・`color`・`key`・`desc`。`key` はそのドリルが進捗を保存する localStorage のキー。メニューは、そこに保存された JSON の `level` を「いまのレベル」に出す）
 3. ルートの `sw.js` の `ASSETS` に `./<フォルダ>/` と `./<フォルダ>/index.html` を足し、`CACHE` の版番号を上げる
 4. `main` に push
 
+## 4. コードを直すときの決まり
+
+- 共通の部品ファイルはありません。計算メモ・テンキー・レベルの上げ下げなどは、同じ作りを3つの `index.html` にそれぞれ書いてあります。ここを直すときは3つとも直します
+- 外のサイトから何も読み込みません（ライブラリ・書体も）。オフラインで動かすためです
+- 進捗のキー（下の「進捗について」）は変えません。変えると、それまでのレベルと成績が見えなくなります
+- `sw.js` が消す保存は、このアプリの名前で始まるものだけにします。`y-iwai-fij.github.io` の保存場所は、同じアカウントのほかの Pages と共有しているためです
+- `ichiji/index.html`・`kakudo/index.html` の `/*GEN-START*/` から `/*GEN-END*/` までは、問題作りと採点だけで画面に触りません。この範囲を取り出せば Node.js で動かして、問題を大量に作って確かめられます（`API` に関数がまとまっています）。確かめ用のプログラムはこのリポジトリにはありません
+
 ## 進捗について
 
-進捗（レベル・直近成績）は iPad の中（localStorage）に、ドリルごとのキー（`renritsu-drill-v1`・`ichiji-drill-v1`・`kakudo-drill-v1` など）で保存されます。
+進捗（レベル・直近成績）は iPad の中（localStorage）に、ドリルごとのキー（`renritsu-drill-v1`・`ichiji-drill-v1`・`kakudo-drill-v1`）で保存されます。1次関数の「計算トレーニング」と角度の「角の暗算」の記録は、`ichiji-drill-v1-train`・`kakudo-drill-v1-train` です。
 アプリが全部同じオリジン（`y-iwai-fij.github.io`）なので、連立の進捗はフォルダを移しても残ります。1次関数・角度を別のアイコンでホーム画面に入れて使っていた場合、その進捗はそのアイコン側に保存されていて、メニューのアイコンからは見えないことがあります。メニューには各ドリルの今のレベルが出ます。
 
-各ドリルの仕様は、それぞれのフォルダの `README.md`（[`renritsu/`](renritsu/README.md)・[`ichiji/`](ichiji/README.md)・[`kakudo/`](kakudo/README.md)）。
+## うまく動かないとき
+
+- 画面のいちばん上に赤い帯が出た：プログラムのエラーです。帯の文に、エラーの内容とファイルの行番号が出ます（ドリルの画面だけ。メニューには出ません）
+- 電波の印はあるのに画面がなかなか出ない：先にネットの返事を待つ作りのためです。機内モードにして開き直すと、保存してあるものですぐ開きます
+- 直したはずの画面が出ない：公開から10分ほどおいて開き直します。それでも古ければ、`main` に push されているかを見ます
