@@ -4,7 +4,7 @@
    スコープはルート（./）。メニューと renritsu/・ichiji/・kakudo/ をまとめて覆う。
    ドリルを足したら ASSETS に './<フォルダ>/' と './<フォルダ>/index.html' を足し、
    どれかを更新したら CACHE の版番号を上げること。 */
-var CACHE = 'keisan-drill-v4';
+var CACHE = 'keisan-drill-v5';
 var ASSETS = [
   './',
   './index.html',
@@ -33,15 +33,37 @@ self.addEventListener('install', function(e){
   );
 });
 
+/* 取り込みで取れなかったファイルを、前の版のキャッシュ（新しい方から）写す。
+   前の版を消しても、オフラインで開けるファイルが減らないようにするため */
+function carryOver(keys){
+  var olds = keys.filter(function(k){ return k !== CACHE && /^keisan-drill-/.test(k); }).reverse();
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(ASSETS.map(function(u){
+      return c.match(u).then(function(hit){
+        if (hit) return null;
+        return olds.reduce(function(p, k){
+          return p.then(function(res){
+            return res || caches.open(k).then(function(o){ return o.match(u); });
+          });
+        }, Promise.resolve(undefined)).then(function(res){
+          return res ? c.put(u, res) : null;
+        });
+      });
+    }));
+  });
+}
+
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
       /* このオリジン（y-iwai-fij.github.io）は同じアカウントの Pages 全部で共有なので、
          このアプリの名前で始まるキャッシュで、今の版以外だけを消す */
-      return Promise.all(keys.map(function(k){
-        var mine = /^(renritsu|ichiji|kakudo|keisan)-drill-/.test(k);
-        return (k === CACHE || !mine) ? null : caches.delete(k);
-      }));
+      return carryOver(keys).catch(function(){}).then(function(){
+        return Promise.all(keys.map(function(k){
+          var mine = /^(renritsu|ichiji|kakudo|keisan)-drill-/.test(k);
+          return (k === CACHE || !mine) ? null : caches.delete(k);
+        }));
+      });
     }).then(function(){ return self.clients.claim(); })
   );
 });
