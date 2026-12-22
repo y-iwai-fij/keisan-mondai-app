@@ -966,7 +966,7 @@ function stepsL5a(sp){
   h2+=lineHTML(n(s0[1])+' = '+paren(a)+' × '+s0[0]+' + <i>b</i>');
   h2+=lineHTML(ar(a+'*'+s0[0],prod)+'　より　'+n(s0[1])+' = '+n(prod)+' + <i>b</i>');
   h2+=lineHTML('<i>b</i> = '+ar(String(s0[1])+'-'+P(prod),b));
-  h2+='<div class="warn">⚠ 曲がり角の高さ <b>'+s0[1]+'</b> は、そのまま切片 <i>b</i> にならない。切片は <i>x</i> = 0 のときの <i>y</i>。点を代入して <i>b</i> を出す。</div>';
+  if(b!==s0[1]) h2+='<div class="warn">⚠ 曲がり角の高さ <b>'+s0[1]+'</b> は、そのまま切片 <i>b</i> にならない。切片は <i>x</i> = 0 のときの <i>y</i>。点を代入して <i>b</i> を出す。</div>';
   st.push({lb:'点を代入して切片 <i>b</i> を出す',bd:h2});
   st.push({lb:'式にする（変域つき）',bd:lineHTML('<b>'+lineEq(R(a),R(b))+'</b>　（'+s0[0]+' ≦ '+X+' ≦ '+s1[0]+'）')});
   return st;
@@ -1791,6 +1791,7 @@ document.addEventListener('keydown',function(e){
 var canvas=$('canvas'), ctx=canvas.getContext('2d');
 var wrap=canvas.parentElement;
 var cssW=0, cssH=0;
+var keep=null;     /* メモの控え {c,w,h}。いちばん大きかった大きさで持ち、紙が縮んではみ出した分もここに残す */
 
 function penStyle(){
   ctx.lineCap='round'; ctx.lineJoin='round';
@@ -1803,13 +1804,18 @@ function resizeCanvas(){
   if(nw===cssW&&nh===cssH&&canvas.width===Math.round(nw*dpr)) return;
   dropUndo();          /* 解像度が変わるとスナップショットが使えなくなる */
 
-  var snap=null;
+  /* 今の紙の中身を控えに写す（紙より外の分は控えに残ったまま） */
   if(canvas.width>0&&canvas.height>0&&cssW>0){
-    snap=document.createElement('canvas');
-    snap.width=canvas.width; snap.height=canvas.height;
-    snap.getContext('2d').drawImage(canvas,0,0);
+    var kw=Math.max(keep?keep.w:0,cssW), kh=Math.max(keep?keep.h:0,cssH);
+    var c=document.createElement('canvas');
+    c.width=Math.round(kw*dpr); c.height=Math.round(kh*dpr);
+    var k=c.getContext('2d');
+    k.setTransform(dpr,0,0,dpr,0,0);
+    if(keep) k.drawImage(keep.c,0,0,keep.w,keep.h);
+    k.clearRect(0,0,cssW,cssH);
+    k.drawImage(canvas,0,0,cssW,cssH);
+    keep={c:c,w:kw,h:kh};
   }
-  var oldW=cssW, oldH=cssH;
 
   canvas.width=Math.round(nw*dpr);
   canvas.height=Math.round(nh*dpr);
@@ -1818,7 +1824,7 @@ function resizeCanvas(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   penStyle();
 
-  if(snap&&oldW>0&&oldH>0) ctx.drawImage(snap,0,0,oldW,oldH);
+  if(keep) ctx.drawImage(keep.c,0,0,keep.w,keep.h);
   cssW=nw; cssH=nh;
 }
 
@@ -1866,10 +1872,10 @@ canvas.addEventListener('pointerleave',endStroke);
    直前の状態を1枚だけ持っておき「元に戻す」を出す。
    問題を切り替えたときの自動クリアでは出さない
    （前の問題のメモが復活するのは誤りなので）。 */
-var undoSnap=null, btnUndo=$('btn-undo');
+var undoSnap=null, undoKeep=null, btnUndo=$('btn-undo');
 
 function showUndo(on){ btnUndo.className='ctool undo'+(on?' on':''); }
-function dropUndo(){ if(undoSnap){ undoSnap=null; showUndo(false); } }
+function dropUndo(){ if(undoSnap){ undoSnap=null; undoKeep=null; showUndo(false); } }
 
 function snapshot(){
   if(!canvas.width||!canvas.height) return null;
@@ -1892,8 +1898,9 @@ function wipe(){
 function clearPad(manual){
   if(!ctx||!canvas.width) return;
   drawing=false; activeId=null;
-  if(manual){ undoSnap=snapshot(); showUndo(!!undoSnap); }
+  if(manual){ undoSnap=snapshot(); undoKeep=keep; showUndo(!!undoSnap); }
   else dropUndo();
+  keep=null;
   wipe();
 }
 function undoClear(){
@@ -1906,6 +1913,7 @@ function undoClear(){
   ctx.restore();
   ctx.beginPath();
   penStyle();
+  keep=undoKeep;
   dropUndo();
 }
 $('btn-clear').addEventListener('click',function(){ clearPad(true); });
