@@ -10,7 +10,8 @@ var MENUS = [
   { key:'words',   name:'単語とつづり',     color:'#6d28d9', desc:'意味と文から、または音を聞いて、単語を書く' },
   { key:'write',   name:'日本語を英文に',   color:'#b45309', desc:'文の続きを英語で書く。部分点つき' },
   { key:'trans',   name:'日本語訳を選ぶ',   color:'#be185d', desc:'英文を読んで、正しい訳を4つから選ぶ' },
-  { key:'listen',  name:'リスニング',       color:'#0369a1', desc:'聞いて選ぶ・順にならべる・空所を書く' }
+  { key:'listen',  name:'リスニング',       color:'#0369a1', desc:'聞いて選ぶ・順にならべる・空所を書く' },
+  { key:'final',   name:'3学期の期末対策',  color:'#4d7c0f', desc:'長文・会話もふくむ、7つの形がまざった問題' }
 ];
 
 function el(tag, cls, text){
@@ -26,7 +27,10 @@ function get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ ret
 function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 var term3 = get('eigo-term3') !== false;
 var states = {};
-function stateOf(m){ return states[m] || (states[m] = (m === 'words' ? L.loadWords : L.loadState)(get('eigo-' + m + '-v1'))); }
+function stateOf(m){
+  var load = m === 'words' ? L.loadWords : m === 'final' ? L.loadFinal : L.loadState;
+  return states[m] || (states[m] = load(get('eigo-' + m + '-v1')));
+}
 /* 今日の日の番号（端末の日付） */
 function today(){ var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
 function saveState(m){ put('eigo-' + m + '-v1', states[m]); }
@@ -42,6 +46,26 @@ function loadData(m){
     if (!Array.isArray(a)) throw new Error('bad data');
     a = a.filter(function(q){ return q && q.id && q.lv; });
     if (a.length) dataCache[m] = a;
+    return a;
+  });
+}
+/* 期末対策は、問題（final）と長文（final_text）の組。kind は出し方の名前 */
+var KINDS = { verb:'verb', reorder:'reorder', word:'words', write:'write', listen:'listen', talk:'talk', read:'read' };
+var texts = {};
+function loadFinalData(){
+  if (dataCache.final) return Promise.resolve(dataCache.final);
+  return Promise.all(['final', 'final_text'].map(function(name){
+    return fetch('data/' + name + '.json').then(function(r){
+      if (!r.ok) throw new Error('no data');
+      return r.json();
+    }).then(function(a){
+      if (!Array.isArray(a)) throw new Error('bad data');
+      return a;
+    });
+  })).then(function(r){
+    r[1].forEach(function(t){ if (t && t.id && t.body) texts[t.id] = t; });
+    var a = r[0].filter(function(q){ return q && q.id && KINDS[q.kind] && (q.kind !== 'read' || texts[q.text]); });
+    if (a.length) dataCache.final = a;
     return a;
   });
 }
@@ -468,7 +492,8 @@ function renderMenu(){
     b.style.setProperty('--c', m.color); b.setAttribute('data-menu', m.key);
     var st = get('eigo-' + m.key + '-v1');
     var lv = el('span', 'lv');
-    if (st && (st.total || st.n)){
+    if (m.key === 'final' && st && st.n) add(lv, document.createTextNode('いま'), el('b', '', st.round + '周目'));
+    else if (st && (st.total || st.n)){
       var over = m.key === 'words' && st.level > L.W_MAX;
       add(lv, document.createTextNode('いまのレベル'), el('b', '', over ? '完' : st.level));
     }
@@ -497,8 +522,14 @@ function openMenu(m){
 
 function renderStatus(note){
   var st = stateOf(menuKey);
-  $('win').hidden = menuKey === 'words';
+  $('win').hidden = menuKey === 'words' || menuKey === 'final';
   $('msg').style.color = note ? '#1d4ed8' : '';
+  if (menuKey === 'final'){
+    var f = dataCache.final ? L.finalStatus(st, dataCache.final) : { level:'', text:'' };
+    $('lvn').textContent = note === L.FINAL_CLEAR ? note : f.level;
+    $('msg').textContent = note === L.FINAL_CLEAR ? '' : f.text;
+    return;
+  }
   if (menuKey === 'words'){
     var list = dataCache.words;
     var s = list ? L.wordStatus(st, list, term3) : { level:'', text:'' };
@@ -518,6 +549,7 @@ function resetStage(){
   canSubmit = function(){ return false; };
   $('colA').textContent = ''; $('colB').textContent = '';
   $('cols').className = 'cols';
+  $('stage').classList.remove('reading');
   $('check').hidden = true; $('next').hidden = true; $('kb').hidden = true; $('dock').hidden = true;
   $('stage').scrollTop = 0;
   dropSound();
@@ -531,29 +563,40 @@ function nextQuestion(){
   var m = menuKey, seq = ++showSeq;
   resetStage();
   renderStatus('');
-  var jobs = [loadData(m)];
-  if (m === 'listen' || m === 'words') jobs.push(loadAudioList(), offlineSounds());
+  var jobs = [m === 'final' ? loadFinalData() : loadData(m)];
+  if (m === 'listen' || m === 'words' || m === 'final') jobs.push(loadAudioList(), offlineSounds());
+  /* 単語を書く問題は、別の語を打ったかを words.json で見る */
+  if (m === 'final') jobs.push(loadData('words'));
   Promise.all(jobs).then(function(r){
     if (seq !== showSeq) return;
     offHave = r[2] || null;
     var list = r[0];
     if (m === 'listen') list = list.filter(function(q){ return audioList && audioList[q.id]; });
     var st = stateOf(m);
+    /* 聞き取りは、音がある問題だけを数える（オフラインで音が無い分は順番に残る） */
+    if (m === 'final') list = list.filter(function(q){ return q.kind !== 'listen' || (audioList && audioList[q.id]); });
     var p = m === 'words' ? L.pickWord(st, list, term3, today()) :
+      m === 'final' ? L.pickFinal(st, list, null, function(q){ return q.kind !== 'listen' || playable(q.id); }) :
       L.pick(st, list, term3, null, m === 'listen' ? function(q){ return playable(q.id); } : null);
     if (!p){
-      message(m === 'listen' && offHave && list.length ? 'この音はまだ保存していません。ネットにつないで開いてください。' :
+      message(m === 'final' && offHave && list.length ? 'のこりの聞き取りの音は、まだ保存していません。ネットにつないで開いてください。' :
+        m === 'listen' && offHave && list.length ? 'この音はまだ保存していません。ネットにつないで開いてください。' :
         m === 'listen' && r[0].length ? '問題の音がまだありません。' : '問題がまだありません。');
       return;
     }
     saveState(m);
     cur = p;
     renderStatus('');
-    var text = m !== 'words' ? (p.retry ? 'もう一度（レベルに数えない）' : '') :
+    var text = m === 'final' ? (st.round > 1 ? 'まちがえた問題' : '') :
+      m !== 'words' ? (p.retry ? 'もう一度（レベルに数えない）' : '') :
       p.kind === 'review' ? '復習' : p.kind === 'wrong' ? 'まちがえた語' : '';
     var head = text ? el('div', 'badge', text) : null;
-    if (p.note) $('colA').appendChild(el('div', 'result up', p.note));
-    RENDER[m](p.q, head);
+    var kind = m === 'final' ? KINDS[p.q.kind] : m;
+    RENDER[kind](p.q, head);
+    if (p.note){
+      var top = $(kind === 'read' ? 'colB' : 'colA');
+      top.insertBefore(el('div', 'result up', p.note), top.firstChild);
+    }
     $('dock').hidden = $('check').hidden && $('next').hidden && $('kb').hidden;
     updateCheck();
   }, function(){
@@ -570,8 +613,10 @@ function finish(correct, title, details, col){
   fields.forEach(function(f){ f.el.classList.remove('active'); });
   var sk = document.querySelector('.skip'); if (sk) sk.hidden = true;
   var st = stateOf(menuKey);
-  var words = menuKey === 'words';
-  var note = words ? L.recordWord(st, dataCache.words, term3, cur.q, correct, today()) : L.record(st, cur.q, correct, cur.retry);
+  var words = menuKey === 'words', final = menuKey === 'final';
+  var note = words ? L.recordWord(st, dataCache.words, term3, cur.q, correct, today()) :
+    final ? L.recordFinal(st, dataCache.final.filter(function(q){ return q.kind !== 'listen' || (audioList && audioList[q.id]); }), cur.q, correct) :
+    L.record(st, cur.q, correct, cur.retry);
   saveState(menuKey);
   renderStatus(note);
   $('check').hidden = true; $('kb').hidden = true; $('next').hidden = false; $('dock').hidden = false;
@@ -583,8 +628,8 @@ function finish(correct, title, details, col){
   /* 横画面では右の列に出す（問題を見ながら、スクロールせずに読める） */
   if (!col && wide()){ $('cols').classList.add('two'); col = $('colB'); }
   var target = col || $('colA');
-  /* 単語はレベルや周が変わったことを、大きく知らせる */
-  add(target, words && note ? el('div', 'result up', note) : null, res, d.childNodes.length ? d : null);
+  /* 単語と期末対策は、レベルや周が変わったことを大きく知らせる */
+  add(target, (words || final) && note ? el('div', 'result up', note) : null, res, d.childNodes.length ? d : null);
   if (res.scrollIntoView) res.scrollIntoView({ block:'nearest' });
 }
 $('next').addEventListener('click', function(){ if (Date.now() >= nextGuard){ nextGuard = Date.now() + 350; nextQuestion(); } });
@@ -662,7 +707,9 @@ function soundButtons(id, canSkip){
   skip.addEventListener('click', function(){
     if (answered) return;
     var st = stateOf(menuKey);
-    if (menuKey === 'words') L.skipWord(st, cur.q); else L.skip(st, cur.q);
+    if (menuKey === 'words') L.skipWord(st, cur.q);
+    else if (menuKey === 'final') L.skipFinal(st, cur.q);
+    else L.skip(st, cur.q);
     saveState(menuKey); nextQuestion();
   });
   row.appendChild(skip);
@@ -671,7 +718,7 @@ function soundButtons(id, canSkip){
   return add(box, row, msg);
 }
 
-/* ---------- 6つのドリル ---------- */
+/* ---------- 出し方ごとの画面 ---------- */
 var RENDER = {};
 
 RENDER.verb = function(q, head){
@@ -918,6 +965,81 @@ RENDER.listen = function(q, head){
     if (q.fill.ja) more.push(label('文の訳'), el('div','ex',q.fill.ja));
     done(ok, ok ? '○ 正解！' : bad.every(function(g){ return g.near; }) ? '× つづりが惜しい' : '× ざんねん', more);
   });
+};
+
+/* 会話の返事を選ぶ。空所の発言は en の ___ */
+RENDER.talk = function(q, head){
+  var card = el('div', 'card'), blanks = [], trans = [];
+  add(card, head, el('div','ask','会話の ___ に入るものを選びなさい'));
+  var box = el('div', 'talk');
+  q.talk.forEach(function(x){
+    var line = withBlanks(el('div','en'), x.en, function(){ var b = el('span','blank','　'); blanks.push(b); return b; });
+    var ja = el('div', 'j', x.ja); ja.hidden = true; trans.push(ja);
+    add(box, add(el('div','row'), el('div','sp en', x.sp), add(el('div','say'), line, ja)));
+  });
+  add(card, box);
+  var opts = q.opts.map(asOpt);
+  add($('colA'), card, choices(opts, 'en', function(ok){
+    blanks.forEach(function(b){ b.textContent = opts[0].t; b.classList.add('fill'); });
+    trans.forEach(function(j){ j.hidden = !j.textContent; });
+    finish(ok, null, []);
+  }));
+};
+
+/* 長文の本文。段落・発言・表を順に並べ、訳は同じ番号の ja を下に置く（答えるまで隠す） */
+function passage(t){
+  var box = el('div', 'card passage');
+  add(box, el('div','ptitle en', t.title));
+  function table(rows){
+    var tb = el('table');
+    rows.forEach(function(r){
+      var tr = el('tr');
+      r.forEach(function(c){ tr.appendChild(el('td', '', c)); });
+      tb.appendChild(tr);
+    });
+    return tb;
+  }
+  function block(x, lang){
+    var cls = lang === 'en' ? 'en' : 'j';
+    if (x == null) return null;
+    if (typeof x === 'string') return el('p', cls, x);
+    if (x.rows) return add(el('div', cls), table(x.rows));
+    var text = x[lang] != null ? x[lang] : x.en;
+    if (!x.sp) return el('p', cls, text);
+    return add(el('div', 'row ' + cls), el('div','sp', x.sp), el('div','say', text));
+  }
+  t.body.forEach(function(x, i){
+    add(box, block(x, 'en'));
+    var ja = block((t.ja || [])[i], 'ja');
+    if (ja){
+      /* 発言の訳は、名前の欄の分だけ下げる */
+      if (x && x.sp) ja.classList.add('under');
+      add(box, ja);
+    }
+  });
+  if (t.notes && t.notes.length){
+    var ul = el('ul', 'notes');
+    t.notes.forEach(function(n){ add(ul, add(el('li'), el('b','en', n[0]), document.createTextNode('　' + n[1]))); });
+    add(box, ul);
+  }
+  return box;
+}
+RENDER.read = function(q, head){
+  $('stage').classList.add('reading');
+  $('cols').classList.add('read');
+  var text = passage(texts[q.text]), card = el('div', 'card');
+  add($('colA'), text);
+  add(card, head, el('div','ask','本文を読んで答えなさい'), el('div','ja',q.q));
+  /* 前の問いで動かした位置を残さない */
+  setTimeout(function(){ $('colA').scrollTop = 0; $('colB').scrollTop = 0; }, 0);
+  add($('colB'), card, choices(q.opts.map(asOpt), '', function(ok){
+    var b = el('button', 'play slow', '本文の訳を見る'); b.type = 'button';
+    b.addEventListener('click', function(){
+      var on = text.classList.toggle('showja');
+      b.textContent = on ? '本文の訳をとじる' : '本文の訳を見る';
+    });
+    finish(ok, null, [(texts[q.text].ja || []).length ? b : null], $('colB'));
+  }));
 };
 
 /* ---------- 始め ---------- */

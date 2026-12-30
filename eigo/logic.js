@@ -539,10 +539,108 @@ function wordStatus(st, words, term3){
   return { level:'レベル' + st.level, text:text + '　まちがえた語 ' + v.wrong.length };
 }
 
+/* ---------- 期末対策（形の混ざった問題の周回） ----------
+   レベルは無い。1周目は全部、2周目からはまちがえた問題だけ。まちがえた問題が無くなったら控えを消して初めから。
+   ids はいまの周で出す順、done はいまの周で答えた問題、stat[id] は最後の結果（1＝正解・0＝まちがい） */
+function newFinal(){ return { round:1, ids:[], done:{}, stat:{}, n:0 }; }
+function loadFinal(o){
+  var s = newFinal();
+  if (!o || typeof o !== 'object' || !isMap(o.stat)) return s;
+  s.round = o.round >= 1 ? Math.floor(o.round) : 1;
+  if (Array.isArray(o.ids)) s.ids = o.ids;
+  if (isMap(o.done)) s.done = o.done;
+  s.stat = o.stat; s.n = o.n || 0;
+  return s;
+}
+/* 出す順。同じ長文の問いは1まとまり（番号の順）にし、各形を全体にならして、同じ形が続かないようにする */
+function finalOrder(list, rng){
+  rng = rng || Math.random;
+  var kinds = {}, texts = {};
+  list.slice().sort(function(a, b){ return num(a.id) - num(b.id); }).forEach(function(q){
+    var units = kinds[q.kind] || (kinds[q.kind] = []);
+    if (q.kind !== 'read') units.push([q.id]);
+    else if (texts[q.text]) texts[q.text].push(q.id);
+    else units.push(texts[q.text] = [q.id]);
+  });
+  var rows = Object.keys(kinds).map(function(k){
+    var units = shuffle(kinds[k], rng);
+    return { kind:k, units:units.map(function(u, i){ return { ids:u, at:(i + rng()) / units.length }; }) };
+  });
+  var out = [], prev = null;
+  function first(a){ return a.sort(function(x, y){ return x.units[0].at - y.units[0].at; })[0]; }
+  for (;;){
+    var left = rows.filter(function(r){ return r.units.length; });
+    if (!left.length) return out;
+    var r = first(left.filter(function(x){ return x.kind !== prev; })) || first(left);
+    out = out.concat(r.units.shift().ids);
+    prev = r.kind;
+  }
+}
+/* まだ一度も答えていない、順番に無い問題（初回と、あとから増えた分）を足す */
+function syncFinal(st, list, rng){
+  var has = {}; st.ids.forEach(function(id){ has[id] = true; });
+  var more = list.filter(function(q){ return !has[q.id] && st.stat[q.id] === undefined; });
+  if (!more.length) return;
+  var byId = {}; list.forEach(function(q){ byId[q.id] = q; });
+  finalOrder(more, rng).forEach(function(id){
+    var q = byId[id], at = st.ids.length;
+    if (q.kind === 'read') st.ids.forEach(function(x, i){
+      if (!st.done[x] && byId[x] && byId[x].text === q.text) at = i + 1;
+    });
+    st.ids.splice(at, 0, id);
+  });
+}
+function finalView(st, list){
+  var byId = {}; list.forEach(function(q){ byId[q.id] = q; });
+  var round = st.ids.filter(function(id){ return byId[id]; });
+  return { round:round.map(function(id){ return byId[id]; }),
+    remain:round.filter(function(id){ return !st.done[id]; }).map(function(id){ return byId[id]; }),
+    wrong:list.filter(function(q){ return st.stat[q.id] === 0; }) };
+}
+var FINAL_CLEAR = '全部できた！';
+/* いまの周が終わっていれば進める。返すのはお知らせ */
+function advanceFinal(st, list, rng){
+  var v = finalView(st, list);
+  if (v.remain.length || !list.length) return '';
+  if (v.wrong.length){
+    st.round++; st.ids = finalOrder(v.wrong, rng); st.done = {};
+    return st.round + '周目へ（まちがえた問題 ' + v.wrong.length + '）';
+  }
+  if (!Object.keys(st.stat).length) return '';
+  st.round = 1; st.ids = []; st.done = {}; st.stat = {};
+  return FINAL_CLEAR;
+}
+/* 次の問題。返すのは { q, note }。can は、いま出せるか（出せない問題は順番に残す） */
+function pickFinal(st, list, rng, can){
+  syncFinal(st, list, rng);
+  var note = advanceFinal(st, list, rng);
+  if (note === FINAL_CLEAR) syncFinal(st, list, rng);
+  var q = finalView(st, list).remain.filter(function(x){ return !can || can(x); })[0];
+  return q ? { q:q, note:note } : null;
+}
+function recordFinal(st, list, q, correct, rng){
+  st.stat[q.id] = correct ? 1 : 0;
+  st.done[q.id] = 1; st.n++;
+  syncFinal(st, list, rng);
+  return advanceFinal(st, list, rng);
+}
+/* 音が無いなどで飛ばす。数えず、いまの周の後ろに回す */
+function skipFinal(st, q){
+  var i = st.ids.indexOf(q.id);
+  if (i >= 0){ st.ids.splice(i, 1); st.ids.push(q.id); }
+}
+function finalStatus(st, list){
+  var v = finalView(st, list), total = st.ids.length ? v.round.length : list.length;
+  var done = st.ids.length ? v.round.length - v.remain.length : 0;
+  return { level:st.round + '周目', text:done + '/' + total + '　まちがえた ' + v.wrong.length };
+}
+
 var API = { clean:clean, tokens:tokens, same:same, expandTemplate:expandTemplate, charDiff:charDiff,
   formDiff:formDiff, gradeTyped:gradeTyped, gradeWrite:gradeWrite, gradeReorder:gradeReorder, sentence:sentence,
   newState:newState, loadState:loadState, pick:pick, record:record, skip:skip, shuffle:shuffle, shuffleCards:shuffleCards, wordLevels:wordLevels, newWords:newWords, loadWords:loadWords,
-  pickWord:pickWord, recordWord:recordWord, skipWord:skipWord, wordStatus:wordStatus, W_MAX:W_MAX, LV_MAX:LV_MAX };
+  pickWord:pickWord, recordWord:recordWord, skipWord:skipWord, wordStatus:wordStatus,
+  newFinal:newFinal, loadFinal:loadFinal, finalOrder:finalOrder, pickFinal:pickFinal, recordFinal:recordFinal, skipFinal:skipFinal,
+  finalStatus:finalStatus, FINAL_CLEAR:FINAL_CLEAR, W_MAX:W_MAX, LV_MAX:LV_MAX };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.EigoLogic = API;

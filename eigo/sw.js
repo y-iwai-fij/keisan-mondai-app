@@ -17,6 +17,8 @@ var ASSETS = [
   './data/write.json',
   './data/trans.json',
   './data/listen.json',
+  './data/final.json',
+  './data/final_text.json',
   './data/audio.json'
 ];
 var OLD = /^eigo-drill-v\d+$/;   /* 控えの組。番号は作った時刻 */

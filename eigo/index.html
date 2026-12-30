@@ -50,7 +50,8 @@ header h1{font-size:17px;font-weight:700;letter-spacing:.03em;padding:4px 0}
   padding:16px calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l))}
 .menu-in{max-width:960px;margin:0 auto}
 .list{display:grid;grid-template-columns:1fr;gap:12px}
-@media (orientation:landscape){ .list{grid-template-columns:1fr 1fr} }
+@media (orientation:landscape){ .list{grid-template-columns:1fr 1fr}
+  .drill:last-child:nth-child(odd){grid-column:1/-1} }
 .drill{display:flex;align-items:center;gap:14px;text-align:left;width:100%;
   background:var(--card);border:1px solid var(--line);border-left:10px solid var(--c);
   border-radius:18px;padding:16px 18px;min-height:98px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -175,6 +176,40 @@ mark.g{background:#bbf7d0;color:#14532d}
 .item.on .num{background:var(--c);border-color:var(--c);color:#fff}
 .item.ok{border-color:var(--green);background:#f0fdf4}
 .item.ng{border-color:var(--red);background:#fef2f2}
+
+/* 会話 */
+.talk .row,.passage .row{display:flex;gap:10px}
+.sp{flex:none}
+.talk .row{padding:6px 0;font-size:21px;line-height:1.6;border-bottom:1px solid var(--line)}
+.talk .sp{width:112px;font-weight:800;color:var(--sub)}
+.say{flex:1;min-width:0}
+.talk .j{font-size:15px;color:var(--sub)}
+
+/* 長文：画面は動かさず、本文の列だけを指で動かす。問いの列は、入りきらない時だけ動く */
+#stage.reading{overflow:hidden;display:flex;flex-direction:column}
+.cols.read{flex:1;min-height:0;width:100%}
+.cols.read>.col{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
+.cols.read>.col>*{flex:none}
+.cols.read>#colA{flex:1 1 0}
+.cols.read>#colB{flex:0 1 auto;max-height:58%}
+@media (orientation:landscape) and (min-width:701px){
+  .cols.read{max-width:1200px;flex-direction:row}
+  .cols.read>#colA{flex:1.15 1 0}
+  .cols.read>#colB{flex:1 1 0;max-height:none}
+}
+.passage{font-size:19px;line-height:1.65;overflow-wrap:break-word}
+.ptitle{font-size:21px;font-weight:800;text-align:center;margin-bottom:8px}
+.passage p{margin:8px 0;white-space:pre-line}
+.passage .row{padding:3px 0}
+.passage .sp{width:104px;font-weight:800;color:var(--sub)}
+.passage table{width:100%;border-collapse:collapse;margin:8px 0}
+.passage td{border:1px solid #94a3b8;padding:5px 8px;vertical-align:top}
+.passage .j{display:none;font-size:16px;color:var(--blue-d);margin-top:0}
+.passage.showja .j{display:block}
+.passage.showja .row.j{display:flex}
+.passage.showja .row.j .sp{visibility:hidden}
+.passage p.under{padding-left:114px}
+.notes{list-style:none;margin-top:12px;border-top:1px dashed #94a3b8;padding-top:8px;font-size:16px;color:var(--sub)}
 
 /* ---------- 下の操作 ---------- */
 #dock{flex:none;background:#e2e8f0;border-top:1px solid #cbd5e1;
