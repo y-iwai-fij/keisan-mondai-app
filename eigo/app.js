@@ -270,6 +270,8 @@ function playSound(rate, say){
     try{ player.currentTime = 0; }catch(e){}
     player.preservesPitch = true; player.webkitPreservesPitch = true;
     player.defaultPlaybackRate = rate; player.playbackRate = rate;
+    /* 鳴り始めに速さが 1 に戻るブラウザでも、ゆっくりになるように。Safari は戻っても playbackRate の値に出ないので、比べずに入れ直す */
+    player.onplaying = function(){ player.playbackRate = rate; };
     var p = player.play();
     if (p && p.catch) p.catch(function(e){ if (!e || e.name !== 'AbortError') viaWebAudio(); });
   }
@@ -730,7 +732,7 @@ function soundButtons(id, canSkip){
   var box = el('div'), row = el('div', 'plays'), msg = el('div', 'amsg');
   var s = prepareSound(id);
   if (!s){ msg.textContent = 'この問題の音はまだありません。'; return add(box, msg); }
-  [['▶ 聞く', 1, 'play'], ['▶ ゆっくり', 0.8, 'play slow']].forEach(function(d){
+  [['▶ 聞く', 1, 'play'], ['▶ ゆっくり', 0.65, 'play slow']].forEach(function(d){
     var b = el('button', d[2], d[0]); b.type = 'button';
     b.addEventListener('click', function(){ playSound(d[1], function(t){ msg.textContent = t; }); });
     row.appendChild(b);
