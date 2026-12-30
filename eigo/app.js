@@ -45,14 +45,84 @@ function loadData(m){
     return a;
   });
 }
+/* 1回読めたら、開いている間は同じ一覧を使う（問題の文と音の組を崩さない） */
 var audioList = null;
 function loadAudioList(){
+  if (audioList) return Promise.resolve(audioList);
   return fetch('data/audio.json').then(function(r){
     if (!r.ok) throw new Error('no list');
     return r.json();
-  }).then(function(o){ audioList = o || {}; return audioList; })
+  }).then(function(o){ audioList = audioList || o || {}; return audioList; })
     .catch(function(){ return audioList; });
 }
+
+/* ---------- アップデートを確認（押した時だけ。取り寄せと入れ替えは sw.js） ---------- */
+var updating = false;
+function within(ms, p){
+  return new Promise(function(ok, ng){
+    var t = setTimeout(function(){ ng(new Error('timeout')); }, ms);
+    p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); ng(e); });
+  });
+}
+function reached(worker, states){
+  return new Promise(function(ok){
+    function look(){ if (states.indexOf(worker.state) >= 0){ worker.removeEventListener('statechange', look); ok(); } }
+    worker.addEventListener('statechange', look);
+    look();
+  });
+}
+/* 英語の Service Worker を、いちばん新しい sw.js にして返す */
+function freshWorker(){
+  var scope = new URL('./', location.href).href;
+  return navigator.serviceWorker.getRegistration('./').then(function(r){
+    return r && r.scope === scope ? r : navigator.serviceWorker.register('sw.js');
+  }).then(function(reg){
+    /* 新しい sw.js が見つからない・返事が無い時は、今のもので中身だけ確かめる */
+    return within(10000, reg.update()).catch(function(){}).then(function(){
+      var w = reg.installing;
+      return w && within(60000, reached(w, ['installed', 'activated', 'redundant'])).catch(function(){});
+    }).then(function(){
+      var w = reg.waiting;
+      if (!w) return null;
+      w.postMessage({ type:'skip' });
+      return within(10000, reached(w, ['activated', 'redundant'])).catch(function(){});
+    }).then(function(){
+      var w = reg.active || reg.installing;
+      if (!w) throw new Error('no worker');
+      return within(30000, reached(w, ['activated'])).then(function(){ return w; });
+    });
+  });
+}
+function askUpdate(worker, say){
+  return within(90000, new Promise(function(ok){
+    var ch = new MessageChannel();
+    ch.port1.onmessage = function(e){
+      if (e.data.changing) say('新しくしています…');
+      else ok(e.data.result);
+    };
+    worker.postMessage({ type:'update' }, [ch.port2]);
+  }));
+}
+/* 確かめている間はメニューを開けない（替わる途中の、新旧が混ざった組を読まないように） */
+function lockMenu(on){
+  updating = on;
+  [].forEach.call(document.querySelectorAll('#list .drill, #update'), function(b){ b.disabled = on; });
+}
+function checkUpdate(){
+  if (updating) return;
+  var say = function(t){ $('update-state').textContent = t; };
+  var failed = '電波のよい所でもう一度押してください';
+  if (navigator.onLine === false) return say('ネットにつながっていません');
+  if (!('serviceWorker' in navigator)) return say(failed);
+  lockMenu(true);
+  say('確かめています…');
+  freshWorker().then(function(w){ return askUpdate(w, say); }).then(function(result){
+    if (result === 'updated') return location.reload();   /* 音は、読み直したあとで替わった分を取る */
+    lockMenu(false);
+    say(result === 'latest' ? '最新です' : failed);
+  }).catch(function(){ lockMenu(false); say(failed); });
+}
+$('update').addEventListener('click', checkUpdate);
 
 /* ---------- 音 ---------- */
 var AUDIO_CACHE = 'eigo-drill-audio';
@@ -62,6 +132,19 @@ function audioURL(file){ return new URL('audio/' + file, location.href).href; }
 function cachedAudio(url){
   if (!window.caches) return Promise.resolve(null);
   return caches.open(AUDIO_CACHE).then(function(c){ return c.match(url); }).catch(function(){ return null; });
+}
+/* オフラインの時だけ、控えにある音を調べる（オンラインなら null） */
+var offHave = null;
+function offlineSounds(){
+  if (navigator.onLine !== false || !window.caches) return Promise.resolve(null);
+  return caches.open(AUDIO_CACHE).then(function(c){ return c.keys(); }).then(function(keys){
+    var have = {}; keys.forEach(function(req){ have[req.url] = true; });
+    return have;
+  }).catch(function(){ return null; });
+}
+function playable(id){
+  var file = audioList && audioList[id];
+  return !!file && (!offHave || !!offHave[audioURL(file)]);
 }
 /* 押した瞬間に鳴らせるように、問題を出した時に丸ごと読んでおく */
 function prepareSound(id){
@@ -134,6 +217,7 @@ function playSound(rate, say){
 
 /* 音を順に保存する（途中で閉じても、次に開いたとき続きから） */
 var saving = false, saveAgain = false, saveTimer = null, saved = 0, savedOf = 0;
+var failed = {};   /* 取れなかった回数。やり直しでは後ろに回し、1本のために残りが止まらないようにする */
 function showAudioState(){
   $('audio-state').textContent = savedOf ? '音の保存 ' + saved + '/' + savedOf : '';
 }
@@ -144,6 +228,20 @@ function ownWorker(){
   if (sw.controller) return Promise.resolve(sw.controller.scriptURL === mine);
   /* 強制の読み直しでは controller が無い。そのときはどの SW も音を横取りしない */
   return sw.getRegistration('./').then(function(r){ return !!(r && r.active && r.active.scriptURL === mine); });
+}
+/* 1本を30秒で打ち切って取り、保存する */
+function saveOne(c, u){
+  var ac = window.AbortController ? new AbortController() : null;
+  var t = ac && setTimeout(function(){ ac.abort(); }, 30000);
+  return fetch(u, { cache:'no-store', signal: ac ? ac.signal : undefined }).then(function(r){
+    if (r.status === 404) return null;                  /* 1本が無くても次へ */
+    if (r.status !== 200) throw new Error('http');
+    return c.put(u, r).then(function(){ saved++; showAudioState(); });
+  }).then(function(){ clearTimeout(t); }, function(e){
+    clearTimeout(t);
+    failed[u] = (failed[u] || 0) + 1;
+    throw e;
+  });
 }
 function saveAudio(){
   if (!window.caches) return;
@@ -161,22 +259,20 @@ function saveAudio(){
           var have = {}, drop = [];
           keys.forEach(function(req){ if (wanted[req.url]) have[req.url] = true; else drop.push(c.delete(req)); });
           var todo = want.filter(function(u){ return !have[u]; });
+          todo.sort(function(a, b){ return (failed[a] || 0) - (failed[b] || 0); });
           savedOf = want.length; saved = want.length - todo.length; showAudioState();
           var i = 0;
           function step(){
             if (i >= todo.length) return null;
-            var u = todo[i++];
-            return fetch(u, { cache:'no-store' }).then(function(r){
-              if (r.status !== 200) return step();          /* 1本が無くても次へ */
-              return c.put(u, r).then(function(){ saved++; showAudioState(); return step(); });
-            });                                             /* 電波が切れたらここで止まる */
+            return saveOne(c, todo[i++]).then(step);
           }
           return Promise.all(drop).then(step);
         });
       });
     });
   }).catch(function(){
-    /* 1,000本を超えるので、途中の1回の失敗で止まったままにしない */
+    /* 電波が切れた・返事が来ない・サーバーが断った。30秒あけて続きから */
+    saveAgain = false;                 /* 失敗のすぐ後には走り直さない */
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveAudio, 30000);
   }).then(function(){
@@ -351,6 +447,7 @@ function renderMenu(){
     }
     else lv.textContent = 'まだやっていない';
     add(b, add(el('span','body'), el('span','name',m.name), el('span','desc',m.desc)), lv);
+    b.disabled = updating;
     b.addEventListener('click', function(){ openMenu(m); });
     list.appendChild(b);
   });
@@ -408,14 +505,20 @@ function nextQuestion(){
   resetStage();
   renderStatus('');
   var jobs = [loadData(m)];
-  if (m === 'listen' || m === 'words') jobs.push(loadAudioList());
+  if (m === 'listen' || m === 'words') jobs.push(loadAudioList(), offlineSounds());
   Promise.all(jobs).then(function(r){
     if (seq !== showSeq) return;
+    offHave = r[2] || null;
     var list = r[0];
     if (m === 'listen') list = list.filter(function(q){ return audioList && audioList[q.id]; });
     var st = stateOf(m);
-    var p = m === 'words' ? L.pickWord(st, list, term3, today()) : L.pick(st, list, term3);
-    if (!p){ message(m === 'listen' && r[0].length ? '問題の音がまだありません。' : '問題がまだありません。'); return; }
+    var p = m === 'words' ? L.pickWord(st, list, term3, today()) :
+      L.pick(st, list, term3, null, m === 'listen' ? function(q){ return playable(q.id); } : null);
+    if (!p){
+      message(m === 'listen' && offHave && list.length ? 'この音はまだ保存していません。ネットにつないで開いてください。' :
+        m === 'listen' && r[0].length ? '問題の音がまだありません。' : '問題がまだありません。');
+      return;
+    }
     saveState(m);
     cur = p;
     renderStatus('');
@@ -571,7 +674,7 @@ RENDER.verb = function(q, head){
 };
 
 RENDER.words = function(q, head){
-  var listen = !!(audioList && audioList[q.id]) && Math.random() < 1/3;
+  var listen = playable(q.id) && Math.random() < 1/3;
   var card = el('div', 'card'), sent = el('div', 'sent en'), blank = null;
   var sja = el('div', 'sja', q.sja), ja = el('div', 'ja', q.ja);
   withBlanks(sent, q.s || '___', function(){ return (blank = el('span', 'blank', '　')); });
@@ -596,7 +699,7 @@ RENDER.words = function(q, head){
     if (listen){
       if (!q.homo) more.push(label('意味'), el('div','',q.ja));
       more.push(label('文の訳'), el('div','ex',q.sja));
-    } else if (audioList && audioList[q.id]) card.appendChild(soundButtons(q.id));
+    } else if (playable(q.id)) card.appendChild(soundButtons(q.id));
     finish(g.ok, typedTitle(g), more);
   });
 };

@@ -267,13 +267,17 @@ function sentence(pre, cards, post){
 var LV_MAX = 5, WIN = 10;
 
 function newState(){ return { level:1, win:[], total:0, ok:0, seen:{}, retry:[], run:0, n:0, cur:null, last:null }; }
+function isMap(o){ return !!o && typeof o === 'object' && !Array.isArray(o); }
 function loadState(o){
   var s = newState();
   if (!o || typeof o !== 'object') return s;
   if (o.level >= 1 && o.level <= LV_MAX) s.level = Math.floor(o.level);
   if (Array.isArray(o.win)) s.win = o.win.slice(-WIN);
   s.total = o.total || 0; s.ok = o.ok || 0; s.n = o.n || 0; s.run = o.run || 0;
-  if (o.seen && typeof o.seen === 'object') s.seen = o.seen;
+  /* 形の違うものは捨てる（そのまま使うと、そのメニューが開けなくなる） */
+  if (isMap(o.seen)) Object.keys(o.seen).forEach(function(k){
+    if (Array.isArray(o.seen[k])) s.seen[k] = o.seen[k];
+  });
   if (Array.isArray(o.retry)) s.retry = o.retry.filter(function(r){ return r && r.id; });
   if (o.cur && o.cur.id) s.cur = o.cur;
   s.last = o.last || null;
@@ -294,10 +298,11 @@ function levelPool(list, level){
   return { lv:level, list:list };
 }
 
-/* 次の問題を選ぶ。返すのは { q, retry }。問題が1つも無ければ null */
-function pick(st, questions, term3, rng){
+/* 次の問題を選ぶ。返すのは { q, retry }。出せる問題が1つも無ければ null。
+   can は、いま出せる問題かどうか（オフラインで音が無いなど）。出せない問題の控えは残す */
+function pick(st, questions, term3, rng, can){
   rng = rng || Math.random;
-  var list = questions.filter(function(q){ return usable(q, term3); });
+  var list = questions.filter(function(q){ return usable(q, term3) && (!can || can(q)); });
   var byId = {}; list.forEach(function(q){ byId[q.id] = q; });
   if (!list.length) return null;   /* 音の一覧が読めない時など。待っている問題の控えは消さない */
   var exists = {}; questions.forEach(function(q){ exists[q.id] = true; });
@@ -316,21 +321,32 @@ function pick(st, questions, term3, rng){
 
   var waiting = {}; st.retry.forEach(function(r){ waiting[r.id] = true; });
   var pool = levelPool(list, st.level);
-  var seen = st.seen[pool.lv] || [];
-  var had = {}; seen.forEach(function(id){ had[id] = true; });
+  function hadOf(lv){
+    var had = {}; (st.seen[lv] || []).forEach(function(id){ had[id] = true; });
+    return had;
+  }
+  var had = hadOf(pool.lv);
   var fresh = pool.list.filter(function(q){ return !had[q.id] && !waiting[q.id]; });
-  if (!fresh.length){
-    var rest = pool.list.filter(function(q){ return !had[q.id]; });
-    if (!rest.length){
-      /* 一回り終わった。3学期を切っている間の控えは残す */
-      var inPool = {}; pool.list.forEach(function(q){ inPool[q.id] = true; });
-      st.seen[pool.lv] = seen.filter(function(id){ return !inPool[id]; });
+  if (!fresh.length && pool.list.every(function(q){ return had[q.id]; })){
+    /* このレベルは一回り出した。下のレベルのまだ出ていない問題を、近いレベルから出す */
+    for (var lv = pool.lv - 1; lv >= 1 && !fresh.length; lv--){
+      var low = hadOf(lv);
+      fresh = list.filter(function(q){ return q.lv === lv && !low[q.id] && !waiting[q.id]; });
+    }
+    if (!fresh.length){
+      /* このレベル以下を全部出した。控えを消して一回りをやり直す。
+         今は出せない問題（3学期を切っている間など）の控えは残す */
+      for (var k = 1; k <= pool.lv; k++){
+        st.seen[k] = (st.seen[k] || []).filter(function(id){ return !byId[id]; });
+      }
+      had = {};
       fresh = pool.list.filter(function(q){ return !waiting[q.id] && q.id !== st.last; });
     }
-    /* レベルの中が出し直し待ちだけになったら、待っている分を出す */
-    if (!fresh.length) fresh = pool.list.filter(function(q){ return q.id !== st.last; });
-    if (!fresh.length) fresh = pool.list;
   }
+  /* このレベルのまだ出ていない分が出し直し待ちだけなら、待っている分を先に出す */
+  if (!fresh.length) fresh = pool.list.filter(function(q){ return waiting[q.id] && !had[q.id] && q.id !== st.last; });
+  if (!fresh.length) fresh = pool.list.filter(function(q){ return q.id !== st.last; });
+  if (!fresh.length) fresh = pool.list;
   var q = fresh[Math.floor(rng() * fresh.length)];
   var isRetry = !!waiting[q.id];
   st.cur = { id:q.id, retry:isRetry, level:st.level };
@@ -397,11 +413,13 @@ function shuffleCards(cards, extra, ans, rng){
    語ごとの控え stat[id] = [出た回数, 正解の回数, 最後に出た日, 最後の結果, まちがえた語か] */
 var W_MAX = 10, REVIEW_TURNS = { 3:1, 8:1 };
 
+function num(id){ return parseInt(String(id).replace(/\D/g, ''), 10) || 0; }
 function wordLevels(words){
   var by = {}, out = {};
   words.forEach(function(w){ (by[w.lv] || (by[w.lv] = [])).push(w.id); });
   Object.keys(by).forEach(function(lv){
-    var ids = by[lv].sort(), half = Math.ceil(ids.length / 2);
+    /* 番号の数の順（文字の順だと w1000 が w101 の前に来る） */
+    var ids = by[lv].sort(function(a, b){ return num(a) - num(b); }), half = Math.ceil(ids.length / 2);
     ids.forEach(function(id, i){ out[id] = lv * 2 - (i < half ? 1 : 0); });
   });
   return out;
@@ -409,11 +427,14 @@ function wordLevels(words){
 function newWords(){ return { level:1, round:1, queue:[], stat:{}, turn:0, n:0, last:null, lastKind:null, cur:null }; }
 function loadWords(o){
   var s = newWords();
-  if (!o || typeof o !== 'object' || !o.stat) return s;
+  if (!o || typeof o !== 'object' || !isMap(o.stat)) return s;
   if (o.level >= 1 && o.level <= W_MAX + 1) s.level = Math.floor(o.level);
   s.round = o.round >= 1 ? Math.floor(o.round) : 1;
   if (Array.isArray(o.queue)) s.queue = o.queue;
-  s.stat = o.stat; s.turn = o.turn || 0; s.n = o.n || 0;
+  Object.keys(o.stat).forEach(function(id){
+    if (Array.isArray(o.stat[id]) && o.stat[id].length >= 5) s.stat[id] = o.stat[id];
+  });
+  s.turn = o.turn || 0; s.n = o.n || 0;
   s.last = o.last || null; s.lastKind = o.lastKind || null;
   if (o.cur && o.cur.id) s.cur = o.cur;
   return s;

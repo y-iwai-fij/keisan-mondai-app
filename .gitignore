@@ -1,2 +1,4 @@
 # Claude Code の個人設定（「もう聞かないで」で許可したコマンドが平文で残るため push しない）
 .claude/settings.local.json
+# 道具を Python から読み込むとできる
+__pycache__/
