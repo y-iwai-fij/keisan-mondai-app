@@ -759,7 +759,8 @@ RENDER.verb = function(q, head){
 };
 
 RENDER.words = function(q, head){
-  var listen = playable(q.id) && Math.random() < 1/3;
+  /* 期末対策は、いつも日本語の手がかりで書く */
+  var listen = menuKey !== 'final' && playable(q.id) && Math.random() < 1/3;
   var card = el('div', 'card'), sent = el('div', 'sent en'), blank = null;
   var sja = el('div', 'sja', q.sja), ja = el('div', 'ja', q.ja);
   withBlanks(sent, q.s || '___', function(){ return (blank = el('span', 'blank', '　')); });
