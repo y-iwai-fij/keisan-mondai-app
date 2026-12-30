@@ -99,18 +99,21 @@ function playSound(rate, say){
   if (!s) return;
   say('');
   var AC = window.AudioContext || window.webkitAudioContext;
-  if (AC){ if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume(); }
+  if (AC){ if (!actx) actx = new AC(); 
+    /* iPad は、ほかのアプリや電話のあとで 'interrupted' になることがある。失敗しても audio の部品で鳴らす */
+    if (actx.state !== 'running'){ var w = actx.resume(); if (w && w.catch) w.catch(function(){}); } }
   stopSound();
   function viaWebAudio(){
     var fail = function(){ say('音を鳴らせませんでした。もう一度押してください。'); };
     if (!actx) return fail();
-    actx.decodeAudioData(s.buf.slice(0), function(b){
+    var d = actx.decodeAudioData(s.buf.slice(0), function(b){
       if (s.dead) return;
       stopSound();
       asrc = actx.createBufferSource();
       asrc.buffer = b; asrc.playbackRate.value = rate;
       asrc.connect(actx.destination); asrc.start();
     }, fail);
+    if (d && d.catch) d.catch(function(){});   /* 失敗は fail が画面に出す。赤い帯には出さない */
   }
   function go(){
     if (player.src !== s.url) player.src = s.url;
@@ -473,7 +476,7 @@ function typedDetails(g){
   return out;
 }
 function typedTitle(g){
-  return g.ok ? '○ 正解！' : g.near ? '× つづりが惜しい' : g.form ? '× 形がちがう' : '× ざんねん';
+  return g.ok ? '○ 正解！' : g.near ? '× つづりが惜しい' : g.form ? '× 形がちがう' : g.other ? '× 別の語' : '× ざんねん';
 }
 function keyboardOn(submit){
   onSubmit = function(){ if (!answered && canSubmit()) submit(); };
@@ -574,7 +577,9 @@ RENDER.words = function(q, head){
   $('colA').appendChild(f.el);
   var answers = [q.en].concat(q.alt || []);
   keyboardOn(function(){
-    var g = L.gradeTyped(f.text, answers);
+    var others = {};
+    dataCache.words.forEach(function(w){ others[L.clean(w.en)] = true; });
+    var g = L.gradeTyped(f.text, answers, '', others);
     f.el.classList.add(g.ok ? 'ok' : 'ng');
     if (blank){ blank.textContent = q.en; blank.classList.add('fill'); }
     var more = typedDetails(g);
@@ -706,7 +711,7 @@ RENDER.listen = function(q, head){
   }
 
   if (q.form === 'order'){
-    card.insertBefore(el('div','ask','聞いた順に、上から番号が付くように押しなさい'), card.firstChild.nextSibling);
+    card.insertBefore(el('div','ask','聞こえた順に、文を押しなさい（1、2、3…と番号が付きます。もう一度押すと外れます）'), card.firstChild.nextSibling);
     $('cols').classList.add('two');
     var picked = [], box = el('div','items');
     var items = L.shuffle(q.script.map(function(x, i){ return { i:i, ja:x.ja }; }));

@@ -10,17 +10,20 @@
 
 GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mondai-app/`
 
+`eigo/` は英語ドリルで、別のアプリ（別のアイコン）です。計算ドリルのメニューには出ません。使い方・直し方は [`eigo/README.md`](eigo/README.md)。この README の下の説明は、計算ドリルのことです。
+
 ## ファイル構成
 
 | パス | 役割 |
 |---|---|
 | `index.html` | メニュー（ドリルの一覧。ドリルを足すときはここに1行足す） |
-| `sw.js` | Service Worker（アプリで1つ）。メニューと全ドリルをオフライン用に保存する |
+| `sw.js` | Service Worker（計算ドリルで1つ）。メニューと全ドリルをオフライン用に保存する |
 | `manifest.webmanifest` | ホーム画面追加時の設定（名前「計算ドリル」・全画面表示。`start_url` と `scope` はルート） |
 | `icon-180.png` / `icon-512.png` | アプリアイコン |
 | `renritsu/` | 連立方程式ドリル（`index.html`・`README.md`） |
 | `ichiji/` | 1次関数ドリル（`index.html`・`README.md`・`sw.js`） |
 | `kakudo/` | 角度ドリル（`index.html`・`README.md`・`sw.js`） |
+| `eigo/` | 英語ドリル（別のアプリ。`sw.js`・`manifest.webmanifest`・アイコン・問題・音も中にある） |
 
 各ドリルの仕様は、それぞれのフォルダの `README.md`（[`renritsu/`](renritsu/README.md)・[`ichiji/`](ichiji/README.md)・[`kakudo/`](kakudo/README.md)）。
 
@@ -31,7 +34,7 @@ GitHub Pages で公開しています：`https://y-iwai-fij.github.io/keisan-mon
 リポジトリは `keisan-mondai-app`（Public）。`main` に push すれば GitHub Pages に反映されます（1〜2分）。
 初めて公開するときだけ：Settings → Pages → Source: Deploy from a branch、Branch: main / (root) → Save。
 
-どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v5';` の版番号を上げます（次は `keisan-drill-v6`）。上げないと、直したあとに開いていないドリルは、オフライン用の保存が古いまま残ります。
+どれかのドリルやメニューを直したら、`sw.js` の `var CACHE = 'keisan-drill-v6';` の版番号を上げます（次は `keisan-drill-v7`）。上げないと、直したあとに開いていないドリルは、オフライン用の保存が古いまま残ります。
 名前の頭の `keisan-drill-` は変えません（`sw.js` が、この頭で前の版の保存を見分けているため）。
 
 iPad での動き（`sw.js`）：
@@ -64,6 +67,7 @@ iPad での動き（`sw.js`）：
 - 共通の部品ファイルはありません。計算メモ・テンキー・レベルの上げ下げなどは、同じ作りを3つの `index.html` にそれぞれ書いてあります。ここを直すときは3つとも直します
 - 外のサイトから何も読み込みません（ライブラリ・書体も）。オフラインで動かすためです
 - 進捗のキー（下の「進捗について」）は変えません。変えると、それまでのレベルと成績が見えなくなります
+- 計算ドリルの4つの画面は、開くたびに、フォルダごとの古い Service Worker を外します。`eigo/` だけは外しません（外すと英語ドリルがオフラインで開けなくなる）
 - `sw.js` が消す保存は、このアプリの名前で始まるものだけにします。`y-iwai-fij.github.io` の保存場所は、同じアカウントのほかの Pages と共有しているためです
 - `ichiji/index.html`・`kakudo/index.html` の `/*GEN-START*/` から `/*GEN-END*/` までは、問題作りと採点だけで画面に触りません。この範囲を取り出せば Node.js で動かして、問題を大量に作って確かめられます（`API` に関数がまとまっています）。確かめ用のプログラムはこのリポジトリにはありません
 

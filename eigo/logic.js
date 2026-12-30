@@ -88,14 +88,27 @@ function charDiff(a, b){
 
 /* つづりではなく「形」の違い（複数形・三単現・過去形・-ing・do/does など） */
 var FORM_SETS = [['do','does','did'],["don't","doesn't","didn't"],['is','am','are','was','were'],
-  ["isn't","aren't","wasn't","weren't"],['a','an','the'],['this','these'],['that','those'],['he','she']];
+  ["isn't","aren't","wasn't","weren't"],['a','an','the'],['this','these'],['that','those'],
+  ['i','my','me','mine'],['you','your','yours'],['he','she','his','him','her','hers'],['they','their','them','theirs'],['we','our','us','ours'],['who','whose','whom']]
+  /* 不規則に変わる語。無いと give と gave を「つづりが惜しい」と言ってしまう */
+  .concat(('be is am are was were been being/have has had/go went gone/come came/become became/run ran/give gave given/take took taken/' +
+  'make made/get got gotten/forget forgot forgotten/see saw seen/eat ate eaten/drink drank drunk/sing sang sung/swim swam swum/' +
+  'ring rang rung/begin began begun/sit sat/win won/write wrote written/ride rode ridden/drive drove driven/rise rose risen/' +
+  'speak spoke spoken/break broke broken/steal stole stolen/wake woke woken/choose chose chosen/know knew known/grow grew grown/' +
+  'throw threw thrown/fly flew flown/draw drew drawn/wear wore worn/show showed shown/fall fell fallen/feel felt/keep kept/' +
+  'sleep slept/leave left/meet met/lose lost/build built/send sent/spend spent/lend lent/buy bought/bring brought/think thought/' +
+  'teach taught/catch caught/fight fought/find found/hear heard/hold held/say said/pay paid/sell sold/tell told/stand stood/' +
+  'understand understood/mean meant/shine shone/lead led/feed fed/hang hung/lie lay lain/do does did done doing/bite bit bitten/hide hid hidden/' +
+  'child children/man men/woman women/person people/tooth teeth/foot feet/mouse mice/leaf leaves/knife knives/wife wives/life lives/' +
+  'sun sunny/rain rainy/cloud cloudy/snow snowy/wind windy/good well better best/bad worse worst/many much more most/little less least').split('/').map(function(x){ return x.split(' '); }));
+function inSet(a, b){ return FORM_SETS.some(function(s){ return s.indexOf(a)>=0 && s.indexOf(b)>=0; }); }
 function formDiff(a, b){
   if (a === b) return false;
-  if (FORM_SETS.some(function(s){ return s.indexOf(a)>=0 && s.indexOf(b)>=0; })) return true;
+  if (inSet(a, b)) return true;
   function forms(w){
-    var f = [w, w+'s', w+'es', w+'d', w+'ed', w+'ing', w+'r', w+'er', w+'est', w+'ly'];
+    var f = [w, w+'s', w+'es', w+'ed', w+'ing', w+'er', w+'est', w+'ly'];
     if (/y$/.test(w)) f.push(w.slice(0,-1)+'ies', w.slice(0,-1)+'ied', w.slice(0,-1)+'ier');
-    if (/e$/.test(w)) f.push(w.slice(0,-1)+'ing');
+    if (/e$/.test(w)) f.push(w+'d', w+'r', w+'st', w.slice(0,-1)+'ing');
     var last = w.charAt(w.length-1);
     if (/[bdgmnpt]/.test(last)) f.push(w+last+'ing', w+last+'ed', w+last+'er');
     return f;
@@ -103,9 +116,13 @@ function formDiff(a, b){
   var short = a.length <= b.length ? a : b, long = short === a ? b : a;
   if (forms(short).indexOf(long) >= 0) return true;
   /* 同じ動詞の2つの形（plays と played）。語尾が同じ種類（studyed と studied）はつづりの違い */
-  var suf = /^(.{2,}?)(s|es|ed|ing)$/, m = suf.exec(a), k = suf.exec(b);
-  if (!m || !k || m[2].replace('es','s') === k[2].replace('es','s')) return false;
-  return forms(m[1]).indexOf(b) >= 0;
+  var m = SUF.exec(a);
+  return !!m && SUF.test(b) && !sameEnding(a, b) && forms(m[1]).indexOf(b) >= 0;
+}
+var SUF = /^(.{2,}?)(s|es|ed|ing)$/;
+function sameEnding(a, b){
+  var m = SUF.exec(a), k = SUF.exec(b);
+  return !!m && !!k && m[2].replace('es','s') === k[2].replace('es','s');
 }
 function nearWord(a, b){
   if (a === b || formDiff(a, b)) return false;
@@ -114,7 +131,8 @@ function nearWord(a, b){
 }
 
 /* ---------- 打つ答え（動詞・単語・聞き取りの空所） ---------- */
-function gradeTyped(input, answers, base){
+/* others は、別の語として知っている語（{語:true}）。それを打ったのなら、つづりの違いとは言わない */
+function gradeTyped(input, answers, base, others){
   var list = [].concat(answers).filter(function(x){ return x != null && x !== ''; }).map(String);
   if (list.some(function(a){ return same(input, a); })) return { ok:true };
   var mine = clean(input), best = null;
@@ -125,15 +143,25 @@ function gradeTyped(input, answers, base){
   if (!best) return { ok:false };
   var w1 = mine.split(' '), w2 = best.k.split(' ');
   var near = false, form = false;
+  /* もとの動詞のままか、その形を変えたものか（maked → made は形の違い。studyed → studied はつづりの違い） */
+  var bases = clean(base).split(' ').filter(function(w){ return w && w !== 'not'; });
+  function fromBase(w){ return bases.some(function(b){ return w === b || formDiff(w, b); }); }
+  function wrongForm(w, k){
+    if (formDiff(w, k)) return true;
+    return fromBase(w) && !(sameEnding(w, k) && !bases.some(function(b){ return inSet(b, k); }));
+  }
   if (mine && w1.length === w2.length){
     var diffs = [];
     w1.forEach(function(w,i){ if (w !== w2[i]) diffs.push([w,w2[i]]); });
-    form = diffs.some(function(p){ return formDiff(p[0],p[1]) || (base && formDiff(p[0], clean(base))); });
+    form = diffs.some(function(p){ return wrongForm(p[0],p[1]); });
     near = !form && best.d.dist <= 2 && diffs.every(function(p){ return nearWord(p[0],p[1]); });
-  } else if (mine && best.d.dist <= 2 && best.d.dist * 3 < best.k.length){
-    near = mine.replace(/ /g,'') === best.k.replace(/ /g,'') || w1.length === w2.length;
+  } else if (mine){
+    near = best.d.dist <= 2 && best.d.dist * 3 < best.k.length && mine.replace(/ /g,'') === best.k.replace(/ /g,'');
+    form = !near && w1.some(fromBase);
   }
-  return { ok:false, near:near, form:form, input:mine, answer:best.k, shown:best.a, badInput:best.d.badA, badAnswer:best.d.badB };
+  var other = !form && !!(others && others[mine]);
+  if (other) near = false;
+  return { ok:false, near:near, form:form, other:other, input:mine, answer:best.k, shown:best.a, badInput:best.d.badA, badAnswer:best.d.badB };
 }
 
 /* ---------- 日本語を英文に ---------- */
@@ -185,20 +213,29 @@ function gradeWrite(input, templates, tags){
 
   var notes = [], add = function(s){ if (notes.indexOf(s) < 0) notes.push(s); };
   if (Object.keys(moved).length) add('語の順（' + Object.keys(moved).join('・') + '）');
+  var against = {};   /* 正解の語の番号 → 代わりに打った語 */
   subs.forEach(function(s){
-    if (nearWord(s[0], s[1])){ mc[s[2]] = kc[s[3]] = 'spell'; add('つづりが惜しい（' + s[1] + '）'); }
+    against[s[3]] = s[0];
+    if (nearWord(s[0], s[1])){ mc[s[2]] = kc[s[3]] = 'spell'; add('つづりが惜しい（' + keyWord(s[3]) + '）'); }
   });
+  /* 要点の語を名指しして言う。「過去形」とだけ言うと、動詞をまちがえた時（visited と went など）に食い違う */
   (tags || []).forEach(function(tag){
     var words = {};
     [].concat(tag.w || []).forEach(function(w){ tokens(w, false).forEach(function(t){ words[t.t] = true; }); });
-    var hit = key2.some(function(tk,j){ return kc[j] && kc[j] !== 'spell' && !moved[tk.t] && words[tk.t]; });
-    if (hit && tag.label) add(tag.label);
+    var j = -1;
+    key2.some(function(tk,n){ if (kc[n] && kc[n] !== 'spell' && !moved[tk.t] && words[tk.t]){ j = n; return true; } return false; });
+    if (j < 0) return;
+    var lab = tag.label || '', miss = kc[j] === 'miss';
+    /* 語が無い・形がちがう時は、つづりの話ではない */
+    if (/のつづり/.test(lab)) lab = miss ? '' : formDiff(against[j] || '', key2[j].t) ? '語の形' : lab;
+    add('「' + keyWord(j) + '」' + (miss ? 'が足りない' : 'の所') + (lab ? '：' + lab : ''));
   });
 
+  function wordsOf(src){ return String(src).replace(/\s+/g,' ').trim().split(' ').filter(function(w){ return clean(w); }); }
+  function keyWord(j){ return (wordsOf(best.text)[key2[j].src] || key2[j].t).replace(/[.,?!;:]+$/, ''); }
   /* 画面に出す形（元の語ごと） */
   function byWord(src, toks, cls){
-    var words = String(src).replace(/\s+/g,' ').trim().split(' ').filter(function(w){ return clean(w); });
-    return words.map(function(w, i){
+    return wordsOf(src).map(function(w, i){
       var c = '';
       toks.forEach(function(tk, j){ if (tk.src === i && cls[j]) c = cls[j]; });
       return { w:w, c:c };
@@ -229,13 +266,13 @@ function sentence(pre, cards, post){
 /* ---------- 出題とレベル ---------- */
 var LV_MAX = 5, WIN = 10;
 
-function newState(){ return { level:1, win:[], total:0, ok:0, seen:{}, retry:[], n:0, cur:null, last:null }; }
+function newState(){ return { level:1, win:[], total:0, ok:0, seen:{}, retry:[], run:0, n:0, cur:null, last:null }; }
 function loadState(o){
   var s = newState();
   if (!o || typeof o !== 'object') return s;
   if (o.level >= 1 && o.level <= LV_MAX) s.level = Math.floor(o.level);
   if (Array.isArray(o.win)) s.win = o.win.slice(-WIN);
-  s.total = o.total || 0; s.ok = o.ok || 0; s.n = o.n || 0;
+  s.total = o.total || 0; s.ok = o.ok || 0; s.n = o.n || 0; s.run = o.run || 0;
   if (o.seen && typeof o.seen === 'object') s.seen = o.seen;
   if (Array.isArray(o.retry)) s.retry = o.retry.filter(function(r){ return r && r.id; });
   if (o.cur && o.cur.id) s.cur = o.cur;
@@ -262,16 +299,18 @@ function pick(st, questions, term3, rng){
   rng = rng || Math.random;
   var list = questions.filter(function(q){ return usable(q, term3); });
   var byId = {}; list.forEach(function(q){ byId[q.id] = q; });
+  if (!list.length) return null;   /* 音の一覧が読めない時など。待っている問題の控えは消さない */
   var exists = {}; questions.forEach(function(q){ exists[q.id] = true; });
   st.retry = st.retry.filter(function(r){ return exists[r.id]; });
-  if (!list.length) return null;
 
   /* 出したまま答えていない問題は、もう一度同じものを出す */
   if (st.cur && byId[st.cur.id] && (st.cur.retry || st.cur.level === st.level)){
     return { q:byId[st.cur.id], retry:!!st.cur.retry };
   }
 
-  var due = st.retry.filter(function(r){ return byId[r.id] && r.at <= st.n; })
+  /* 出し直しが2回続いたら、新しい問題を1つはさむ。はさまないと、まちがいが多い時に
+     同じ数問だけが回り、レベルに数える問題が出ず、レベルも下がらない */
+  var due = st.run >= 2 ? null : st.retry.filter(function(r){ return byId[r.id] && r.at <= st.n; })
     .sort(function(a,b){ return a.at - b.at; })[0];
   if (due){ st.cur = { id:due.id, retry:true }; return { q:byId[due.id], retry:true }; }
 
@@ -303,6 +342,7 @@ function record(st, q, correct, isRetry, rng){
   rng = rng || Math.random;
   st.n++; st.total++; if (correct) st.ok++;
   st.cur = null; st.last = q.id;
+  st.run = isRetry ? st.run + 1 : 0;
   var arr = st.seen[q.lv] || (st.seen[q.lv] = []);
   if (arr.indexOf(q.id) < 0) arr.push(q.id);
   st.retry = st.retry.filter(function(r){ return r.id !== q.id; });
