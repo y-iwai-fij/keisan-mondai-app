@@ -86,28 +86,37 @@ function charDiff(a, b){
   return { dist:d[n][m], badA:badA, badB:badB };
 }
 
-/* つづりではなく「形」の違い（複数形・三単現・過去形・-ing・do/does など） */
-var FORM_SETS = [['do','does','did'],["don't","doesn't","didn't"],['is','am','are','was','were'],
-  ["isn't","aren't","wasn't","weren't"],['a','an','the'],['this','these'],['that','those'],
-  ['i','my','me','mine'],['you','your','yours'],['he','she','his','him','her','hers'],['they','their','them','theirs'],['we','our','us','ours'],['who','whose','whom']]
-  /* 不規則に変わる語。無いと give と gave を「つづりが惜しい」と言ってしまう */
-  .concat(('be is am are was were been being/have has had/go went gone/come came/become became/run ran/give gave given/take took taken/' +
+/* 不規則に変わる動詞。無いと give と gave を「つづりが惜しい」と言ってしまう */
+var VERBS = ('be is am are was were been being/have has had/go went gone/come came/become became/run ran/give gave given/take took taken/' +
   'make made/get got gotten/forget forgot forgotten/see saw seen/eat ate eaten/drink drank drunk/sing sang sung/swim swam swum/' +
   'ring rang rung/begin began begun/sit sat/win won/write wrote written/ride rode ridden/drive drove driven/rise rose risen/' +
   'speak spoke spoken/break broke broken/steal stole stolen/wake woke woken/choose chose chosen/know knew known/grow grew grown/' +
   'throw threw thrown/fly flew flown/draw drew drawn/wear wore worn/show showed shown/fall fell fallen/feel felt/keep kept/' +
   'sleep slept/leave left/meet met/lose lost/build built/send sent/spend spent/lend lent/buy bought/bring brought/think thought/' +
   'teach taught/catch caught/fight fought/find found/hear heard/hold held/say said/pay paid/sell sold/tell told/stand stood/' +
-  'understand understood/mean meant/shine shone/lead led/feed fed/hang hung/lie lay lain/do does did done doing/bite bit bitten/hide hid hidden/' +
-  'child children/man men/woman women/person people/tooth teeth/foot feet/mouse mice/leaf leaves/knife knives/wife wives/life lives/' +
+  'understand understood/mean meant/shine shone/lead led/feed fed/hang hung/lie lay lain/do does did done doing/bite bit bitten/hide hid hidden').split('/').map(function(x){ return x.split(' '); });
+/* VERBS に、もとの形の -s と -ing を足したもの（makes と made も形の違い） */
+var VERB_FORMS = VERBS.map(function(x){
+  var w = x[0];
+  if (/^(be|have|do)$/.test(w)) return x;
+  return x.concat(/(s|sh|ch|x|o)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0,-1) + 'ies' : w + 's',
+    /ie$/.test(w) ? w.slice(0,-2) + 'ying' : /[^e]e$/.test(w) ? w.slice(0,-1) + 'ing' :
+    /[^aeiou][aeiou][bdgmnpt]$/.test(w) ? w + w.slice(-1) + 'ing' : w + 'ing');
+});
+/* つづりではなく「形」の違い（複数形・三単現・過去形・-ing・do/does など） */
+var FORM_SETS = [['do','does','did'],["don't","doesn't","didn't"],['is','am','are','was','were'],
+  ["isn't","aren't","wasn't","weren't"],['a','an','the'],['this','these'],['that','those'],
+  ['i','my','me','mine'],['you','your','yours'],['he','she','his','him','her','hers'],['it','its',"it's"],['they','their','them','theirs'],['we','our','us','ours'],['who','whose','whom']]
+  .concat(VERBS, ('child children/man men/woman women/person people/tooth teeth/foot feet/mouse mice/leaf leaves/knife knives/wife wives/life lives/' +
   'sun sunny/rain rainy/cloud cloudy/snow snowy/wind windy/good well better best/bad worse worst/many much more most/little less least').split('/').map(function(x){ return x.split(' '); }));
-function inSet(a, b){ return FORM_SETS.some(function(s){ return s.indexOf(a)>=0 && s.indexOf(b)>=0; }); }
+function together(sets, a, b){ return sets.some(function(s){ return s.indexOf(a)>=0 && s.indexOf(b)>=0; }); }
+function inSet(a, b){ return together(FORM_SETS, a, b); }
 function formDiff(a, b){
   if (a === b) return false;
-  if (inSet(a, b)) return true;
+  if (inSet(a, b) || together(VERB_FORMS, a, b)) return true;
   function forms(w){
-    var f = [w, w+'s', w+'es', w+'ed', w+'ing', w+'er', w+'est', w+'ly'];
-    if (/y$/.test(w)) f.push(w.slice(0,-1)+'ies', w.slice(0,-1)+'ied', w.slice(0,-1)+'ier');
+    var f = [w, w+'s', w+"'s", w+'es', w+'ed', w+'ing', w+'er', w+'est', w+'ly'];
+    if (/y$/.test(w)) f.push(w.slice(0,-1)+'ies', w.slice(0,-1)+'ied', w.slice(0,-1)+'ier', w.slice(0,-1)+'iest', w.slice(0,-1)+'ily');
     if (/e$/.test(w)) f.push(w+'d', w+'r', w+'st', w.slice(0,-1)+'ing');
     var last = w.charAt(w.length-1);
     if (/[bdgmnpt]/.test(last)) f.push(w+last+'ing', w+last+'ed', w+last+'er');
@@ -115,11 +124,14 @@ function formDiff(a, b){
   }
   var short = a.length <= b.length ? a : b, long = short === a ? b : a;
   if (forms(short).indexOf(long) >= 0) return true;
+  /* 比べる形どうし（taller と tallest・easier と easily） */
+  var c = COMP.exec(a), e = COMP.exec(b);
+  if (c && e && c[1] === e[1] && c[2] !== e[2]) return true;
   /* 同じ動詞の2つの形（plays と played）。語尾が同じ種類（studyed と studied）はつづりの違い */
   var m = SUF.exec(a);
   return !!m && SUF.test(b) && !sameEnding(a, b) && forms(m[1]).indexOf(b) >= 0;
 }
-var SUF = /^(.{2,}?)(s|es|ed|ing)$/;
+var SUF = /^(.{2,}?)('s|s|es|ed|ing)$/, COMP = /^(.{2,}?)(er|est|ly)$/;
 function sameEnding(a, b){
   var m = SUF.exec(a), k = SUF.exec(b);
   return !!m && !!k && m[2].replace('es','s') === k[2].replace('es','s');

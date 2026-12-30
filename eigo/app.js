@@ -130,7 +130,9 @@ function freshWorker(){
       var w = reg.waiting;
       if (!w) return null;
       w.postMessage({ type:'skip' });
-      return within(10000, reached(w, ['activated', 'redundant'])).catch(function(){});
+      /* 別の窓が音を保存している時は、入れ替わらないことがある。そのまま進むと、古い sw.js のファイルの一覧で
+         組を作ったり、入れ替わりと読み直しが重なったりするので、ここでやめる */
+      return within(10000, reached(w, ['activated', 'redundant'])).catch(function(){ throw new Error('stuck'); });
     }).then(function(){
       var w = reg.active || reg.installing;
       if (!w) throw new Error('no worker');
@@ -162,12 +164,13 @@ function checkUpdate(){
   if (!('serviceWorker' in navigator)) return say(failed);
   lockMenu(true);
   say('確かめています…');
-  freshWorker().then(function(w){ return askUpdate(w, say); }).catch(function(){ return 'failed'; }).then(function(result){
+  pauseAudio().then(freshWorker).then(function(w){ return askUpdate(w, say); }).catch(function(e){ return e && e.message === 'stuck' ? 'stuck' : 'failed'; }).then(function(result){
     if (result === 'updated') return location.reload();   /* 音は、読み直したあとで替わった分を取る */
     return follow().then(function(moved){
       if (moved) return;
       lockMenu(false);
-      say(result === 'latest' ? '最新です' : failed);
+      saveAudio();   /* 止めていた保存の続き */
+      say(result === 'latest' ? '最新です' : result === 'stuck' ? 'アプリを閉じて開き直してから、もう一度押してください' : failed);
     });
   });
 }
@@ -268,6 +271,7 @@ function playSound(rate, say){
 
 /* 音を順に保存する（途中で閉じても、次に開いたとき続きから） */
 var saving = false, saveAgain = false, saveTimer = null, saved = 0, savedOf = 0;
+var saveRun = Promise.resolve(), saveStop = null;   /* いまの保存の終わりと、取っている1本を止める物 */
 var failed = {};   /* 取れなかった回数。やり直しでは後ろに回し、1本のために残りが止まらないようにする */
 function showAudioState(){
   $('audio-state').textContent = savedOf ? '音の保存 ' + saved + '/' + savedOf : '';
@@ -284,21 +288,28 @@ function ownWorker(){
 function saveOne(c, u){
   var ac = window.AbortController ? new AbortController() : null;
   var t = ac && setTimeout(function(){ ac.abort(); }, 30000);
+  saveStop = ac;
   return fetch(u, { cache:'no-store', signal: ac ? ac.signal : undefined }).then(function(r){
     if (r.status === 404) return null;                  /* 1本が無くても次へ */
     if (r.status !== 200) throw new Error('http');
     return c.put(u, r).then(function(){ saved++; showAudioState(); });
   }).then(function(){ clearTimeout(t); }, function(e){
     clearTimeout(t);
-    failed[u] = (failed[u] || 0) + 1;
+    if (!updating) failed[u] = (failed[u] || 0) + 1;
     throw e;
   });
 }
+/* 「アップデートを確認」の間は保存を止める。保存の通信が続くと古い Service Worker が止まらず、
+   新しいものと入れ替わる途中で読み直しが始まって、画面が返らなくなる（Chromium で起きる） */
+function pauseAudio(){
+  if (saveStop) saveStop.abort();
+  return within(5000, saveRun).catch(function(){});
+}
 function saveAudio(){
-  if (!window.caches) return;
+  if (!window.caches || updating) return;
   if (saving){ saveAgain = true; return; }
   saving = true;
-  ownWorker().then(function(ok){
+  saveRun = ownWorker().then(function(ok){
     if (!ok) return null;
     return loadAudioList().then(function(list){
       if (!list) return null;
@@ -314,7 +325,7 @@ function saveAudio(){
           savedOf = want.length; saved = want.length - todo.length; showAudioState();
           var i = 0;
           function step(){
-            if (i >= todo.length) return null;
+            if (updating || i >= todo.length) return null;
             return saveOne(c, todo[i++]).then(step);
           }
           return Promise.all(drop).then(step);
