@@ -732,7 +732,7 @@ function soundButtons(id, canSkip){
   var box = el('div'), row = el('div', 'plays'), msg = el('div', 'amsg');
   var s = prepareSound(id);
   if (!s){ msg.textContent = 'この問題の音はまだありません。'; return add(box, msg); }
-  [['▶ 聞く', 0.78, 'play'], ['▶ ゆっくり', 0.6, 'play slow']].forEach(function(d){
+  [['▶ 聞く', 0.78, 'play'], ['▶ ゆっくり', 0.63, 'play slow']].forEach(function(d){
     var b = el('button', d[2], d[0]); b.type = 'button';
     b.addEventListener('click', function(){ playSound(d[1], function(t){ msg.textContent = t; }); });
     row.appendChild(b);
