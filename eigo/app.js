@@ -260,6 +260,14 @@ function press(k){
   drawField(f);
   updateCheck();
 }
+var holdTimer = null;
+function stopHold(){ clearTimeout(holdTimer); holdTimer = null; }
+function holdKey(k){
+  stopHold();
+  holdTimer = setTimeout(function again(){ press(k); holdTimer = setTimeout(again, 80); }, 450);
+}
+['pointerup', 'pointercancel', 'blur', 'pagehide'].forEach(function(t){ window.addEventListener(t, stopHold); });
+document.addEventListener('visibilitychange', stopHold);
 (function buildKeyboard(){
   var rows = [
     ['q','w','e','r','t','y','u','i','o','p',{k:'back',t:'⌫',c:'fn'}],
@@ -282,6 +290,8 @@ function press(k){
         b.classList.add('down');
         setTimeout(function(){ b.classList.remove('down'); }, 90);
         press(d.k);
+        /* ⌫ と ← → は、押し続けている間くり返す */
+        if (d.k === 'back' || d.k === 'left' || d.k === 'right') holdKey(d.k);
       });
       r.appendChild(b);
     });
@@ -787,6 +797,8 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js').catch(function(){});
     navigator.serviceWorker.ready.then(function(){ saveAudio(); });
+    /* 進み具合と音を、端末が勝手に消さないように頼む（断られても動きは変わらない） */
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
   });
   window.addEventListener('online', saveAudio);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) saveAudio(); });
