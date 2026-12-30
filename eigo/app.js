@@ -25,6 +25,15 @@ function add(parent){ for (var i=1;i<arguments.length;i++) if (arguments[i]) par
 /* ---------- 保存 ---------- */
 function get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* 書いて読み返せるか。できない端末では、閉じると進み具合が消える */
+function canKeep(){
+  try{
+    localStorage.setItem('eigo-test', '1');
+    var ok = localStorage.getItem('eigo-test') === '1';
+    localStorage.removeItem('eigo-test');
+    return ok;
+  }catch(e){ return false; }
+}
 var term3 = get('eigo-term3') !== false;
 var states = {};
 function stateOf(m){
@@ -209,7 +218,11 @@ function prepareSound(id){
     s.ready = cachedAudio(url).then(function(hit){
       if (hit) return hit.arrayBuffer();
       /* 電波はあるのに返事が来ない時は20秒であきらめて、「とばす」を出す */
-      return within(20000, fetch(url).then(function(r){ if (r.status !== 200) throw new Error('http'); return r.arrayBuffer(); }));
+      return within(20000, fetch(url).then(function(r){
+        if (r.status === 404){ s.gone = true; soundGone(); }
+        if (r.status !== 200) throw new Error('http');
+        return r.arrayBuffer();
+      }));
     }).then(function(buf){
       if (s.dead) return false;
       s.buf = buf;
@@ -265,7 +278,7 @@ function playSound(rate, say){
   s.ready.then(function(ok){ return ok || s.load(); }).then(function(ok){
     if (s.dead) return;
     if (ok){ say(''); go(); }
-    else say(navigator.onLine === false ? 'この音はまだ保存していません。ネットにつないで開いてください。' : '音を読めませんでした。ネットを確かめて、もう一度押してください。');
+    else say(s.gone ? GONE : navigator.onLine === false ? 'この音はまだ保存していません。ネットにつないで開いてください。' : '音を読めませんでした。ネットを確かめて、もう一度押してください。');
   });
 }
 
@@ -273,8 +286,15 @@ function playSound(rate, say){
 var saving = false, saveAgain = false, saveTimer = null, saved = 0, savedOf = 0;
 var saveRun = Promise.resolve(), saveStop = null;   /* いまの保存の終わりと、取っている1本を止める物 */
 var failed = {};   /* 取れなかった回数。やり直しでは後ろに回し、1本のために残りが止まらないようにする */
+/* 公開先に無い音がある（音は作り直すと名前が変わる）。端末の一覧が古いので、アップデートで直る */
+var GONE = 'この音は公開先にありません。メニューの「アップデートを確認」を押してください。';
+var gone = false;
+var noStart = false;   /* 最初の取り込みに失敗した */
+function soundGone(){ gone = true; showAudioState(); }
 function showAudioState(){
-  $('audio-state').textContent = savedOf ? '音の保存 ' + saved + '/' + savedOf : '';
+  var t = savedOf ? '音の保存 ' + saved + '/' + savedOf : noStart ? '読みこみきれませんでした。ネットのよい所で、アプリを開き直してください' : '';
+  if (gone) t += (t ? '　' : '') + '見つからない音があります。「アップデートを確認」を押してください';
+  $('audio-state').textContent = t;
 }
 function ownWorker(){
   var sw = navigator.serviceWorker;
@@ -290,7 +310,7 @@ function saveOne(c, u){
   var t = ac && setTimeout(function(){ ac.abort(); }, 30000);
   saveStop = ac;
   return fetch(u, { cache:'no-store', signal: ac ? ac.signal : undefined }).then(function(r){
-    if (r.status === 404) return null;                  /* 1本が無くても次へ */
+    if (r.status === 404){ soundGone(); return null; }   /* 1本が無くても次へ */
     if (r.status !== 200) throw new Error('http');
     return c.put(u, r).then(function(){ saved++; showAudioState(); });
   }).then(function(){ clearTimeout(t); }, function(e){
@@ -725,7 +745,7 @@ function soundButtons(id, canSkip){
   });
   row.appendChild(skip);
   /* 音が読めないまま先へ進めない、を防ぐ */
-  s.ready.then(function(ok){ if (!ok && !s.dead){ skip.hidden = !canSkip || answered; msg.textContent = 'この音はまだ保存していないようです。ネットにつないで開くと聞けます。'; } });
+  s.ready.then(function(ok){ if (!ok && !s.dead){ skip.hidden = !canSkip || answered; msg.textContent = s.gone ? GONE : 'この音はまだ保存していないようです。ネットにつないで開くと聞けます。'; } });
   return add(box, row, msg);
 }
 
@@ -1040,6 +1060,11 @@ RENDER.read = function(q, head){
   $('stage').classList.add('reading');
   $('cols').classList.add('read');
   var text = passage(texts[q.text]), card = el('div', 'card');
+  /* 本文の訳は、この周でこの長文の最後の問いに答えた後だけ（途中で見ると残りの答えが分かる） */
+  var st = stateOf('final');
+  var last = !dataCache.final.some(function(x){
+    return x.kind === 'read' && x.text === q.text && x.id !== q.id && !st.done[x.id] && st.ids.indexOf(x.id) >= 0;
+  });
   add($('colA'), text);
   add(card, head, el('div','ask','本文を読んで答えなさい'), el('div','ja',q.q));
   /* 前の問いで動かした位置を残さない */
@@ -1050,17 +1075,25 @@ RENDER.read = function(q, head){
       var on = text.classList.toggle('showja');
       b.textContent = on ? '本文の訳をとじる' : '本文の訳を見る';
     });
-    finish(ok, null, [(texts[q.text].ja || []).length ? b : null], $('colB'));
+    finish(ok, null, [last && (texts[q.text].ja || []).length ? b : null], $('colB'));
   }));
 };
 
 /* ---------- 始め ---------- */
 renderMenu();
+$('store-state').hidden = canKeep();
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   noteGroup();
   navigator.serviceWorker.addEventListener('controllerchange', function(){ noteGroup(); saveAudio(); });
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    /* 最初の取り込みに失敗すると、音の保存が始まらない。通信が遅いだけの間は何も出さない */
+    function failedStart(){ noStart = true; showAudioState(); }
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      var w = reg.installing;
+      if (w) w.addEventListener('statechange', function(){ if (w.state === 'redundant' && !reg.active) failedStart(); });
+    }).catch(function(){
+      navigator.serviceWorker.getRegistration('./').then(function(r){ if (!r || !r.active) failedStart(); });
+    });
     navigator.serviceWorker.ready.then(function(){ saveAudio(); });
     /* 進み具合と音を、端末が勝手に消さないように頼む（断られても動きは変わらない） */
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});

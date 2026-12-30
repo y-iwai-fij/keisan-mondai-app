@@ -70,6 +70,7 @@ header h1{font-size:17px;font-weight:700;letter-spacing:.03em;padding:4px 0}
 .toggle[aria-pressed="true"] i{background:var(--green)}
 .toggle[aria-pressed="true"] i:after{left:23px}
 #audio-state{font-size:14px;font-weight:700;color:var(--sub)}
+#store-state{font-size:15px;font-weight:700;color:#b91c1c;margin-bottom:12px}
 .update{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 .update button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700}
 .update button:disabled,.drill:disabled{opacity:.5}
@@ -243,6 +244,7 @@ mark.g{background:#bbf7d0;color:#14532d}
 
 <main id="menu">
   <div class="menu-in">
+    <div id="store-state" role="status" hidden>この端末では記録が残りません</div>
     <div class="list" id="list"></div>
     <div class="menu-foot">
       <button class="toggle" id="t3" aria-pressed="true"><i></i>3学期の範囲（比較・受け身など）も出す</button>
