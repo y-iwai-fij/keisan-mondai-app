@@ -25,6 +25,8 @@ python3 tools/eigo/check_audio.py     # 文字に起こして比べる（初回�
 
 espeak の記号は、そのまま渡さず `phonemes.py` で Kokoro が学んだ形（misaki の米国英語。置き換えの表は misaki・Apache 2.0 から）にする。readings.json の音素もこの形で書く。
 
+espeak の読みそのものが違う語（scissors・husband・has・Hakone・Kyoto など）は、`phonemes.py` の `FIXED` で語ごとに替える。新しい地名・人名を足したら、`make_audio.py` を動かす前に音素を見る（文字起こしは、違う読みでも前後の語から正しく書いてしまう）。
+
 ## 声と音
 
 M（男）＝am_michael、F（女）＝af_heart、N（読み手・問い）＝af_bella。単語は af_heart で、前に「Here is the next word.」を読ませて間で切り、語だけを残す（語だけを読ませると出だしが崩れやすい）。速さは0.9。声のある所の大きさを -20dB にそろえる。設定は make_audio.py の頭にある。間・音量・符号化などの作り方を変えたら `TOOL_VERSION` を上げる（全部作り直しになる）。
@@ -33,7 +35,7 @@ M（男）＝am_michael、F（女）＝af_heart、N（読み手・問い）＝af
 
 1. 問題の JSON を直す
 2. `make_audio.py` を動かす（直した問題だけ作り直す）
-3. 終わりに「読みの確認が要る文」が出たら（read, live, use, close などを含む新しい文）、出た音素を見て `readings.json` の `sentences` に足す
+3. 終わりに「読みの確認が要る文」が出たら（read, live, use, used, close などを含む新しい文）、出た音素を見て `readings.json` の `sentences` に足す
 4. `check_audio.py --ids 直したid` で確かめる
 
 ## 読みの直し方（readings.json）

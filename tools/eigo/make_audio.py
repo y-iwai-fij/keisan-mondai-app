@@ -37,7 +37,7 @@ TARGET_RMS = 0.10   # -20 dBFS（声のある所の平均）
 KNEE, CEIL = 0.70, 0.89  # ここより大きい山は丸める（音割れ止め）
 
 # つづりが同じで読みが2つありうる語。これを含む文は readings.json で1度確かめる
-RISKY = set("read live lives close use wind winds tear tears lead bow row record records "
+RISKY = set("read live lives close use used wind winds tear tears lead bow row record records "
             "present presents object minute second excuse".split())
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -30,6 +30,37 @@ E2M = sorted({
 
 UNSTRESSED_I = re.compile(r'(?<![^\s"“(])I(?![^\s.,!?;:"”)]*[ˈˌ])')
 TEEN = re.compile("(?<![^\\s.,!?;:\"“(])(?:θˈɜɹ|fˈɔɹ|fˈɪf|sˈɪks|sˈɛvən|ˈA|nˈIn)tin")
+# espeak の読みそのものが違う語。語（音の記号のかたまり）ごとに、misaki の辞書か地名・人名の読みに替える
+FIXED = {
+    "sˈɪsəɹz": "sˈɪzəɹz",        # scissors（ss は z の音）
+    "hˈʌsbənd": "hˈʌzbənd",      # husband（s は z の音）
+    "hˈændsʌm": "hˈænsəm",       # handsome（d は読まない）
+    "kˈæfA": "kæfˈA",            # cafe（後ろが強い）
+    "lOkˈATᵻd": "lˈOkˌATᵻd",     # located（前が強い）
+    "nˈɛsᵻsəɹi": "nˈɛsəsˌɛɹi",   # necessary
+    "sˈɛɹᵻməni": "sˈɛɹəmˌOni",   # ceremony
+    "Wəɹz": "ˈWəɹz",             # ours（強勢が無いと消える）
+    "həz": "hæz",                # has（弱いと She has が She is に聞こえる）
+    "həm": "hmm",                # Hmm（him に聞こえる）
+    "hˈækOn": "hɑkˈOnA",         # Hakone（「ハコーン」になる）
+    "kIˈOTO": "kiˈOTO",          # Kyoto（「カイオト」になる）
+    "ɑsˈɑkə": "Osˈɑkə",          # Osaka
+    "ˌɑkɪnˈɑwə": "ˌOkɪnˈɑwə",    # Okinawa
+    "næɡˈɑnO": "nɑɡˈɑnO",        # Nagano
+    "sæpˈɔɹO": "səpˈɔɹO",        # Sapporo
+    "sˈæki": "sˈɑki",            # Saki
+    "ˈɛməɹ": "ˈɛmə",             # Emma（r で始まる語の前で r が付く）
+}
+
+
+def fix(m):
+    """FIXED の語を替える（後ろに 's や複数の s が付いた形も）。"""
+    w = m[0]
+    if w in FIXED:
+        return FIXED[w]
+    return FIXED[w[:-1]] + w[-1] if w[:-1] in FIXED and w[-1] in "sz" else w
+
+
 _backend = None
 _lock = threading.Lock()  # espeak は同時に呼ぶと壊れる
 
@@ -46,7 +77,8 @@ def convert(ps):
     # 代名詞の I（I'm・I'll なども）は espeak が弱く読み、音がほとんど消えるので、misaki の辞書と同じく弱い強勢を付ける
     # 13〜19 は後ろの teen を強く（espeak は前を強くして fifty のように聞こえる）。misaki の辞書と同じ形
     ps = TEEN.sub(lambda m: m[0].replace("ˈ", "ˌ")[:-3] + "tˈin", ps)
-    return UNSTRESSED_I.sub("ˌI", ps)
+    ps = UNSTRESSED_I.sub("ˌI", ps)
+    return re.sub(r"[^\s.,!?;:\"“”()]+", fix, ps)
 
 
 def phonemize(text, vocab=None):
