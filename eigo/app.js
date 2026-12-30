@@ -179,7 +179,7 @@ function checkUpdate(){
       if (moved) return;
       lockMenu(false);
       saveAudio();   /* 止めていた保存の続き */
-      say(result === 'latest' ? '最新です' : result === 'stuck' ? 'アプリを閉じて開き直してから、もう一度押してください' : failed);
+      say(result === 'latest' ? (gone ? '最新です。音が見つからないままなら、10分ほどたってからもう一度押してください' : '最新です') : result === 'stuck' ? 'アプリを閉じて開き直してから、もう一度押してください' : failed);
     });
   });
 }
@@ -292,6 +292,7 @@ var gone = false;
 var noStart = false;   /* 最初の取り込みに失敗した */
 function soundGone(){ gone = true; showAudioState(); }
 function showAudioState(){
+  if (savedOf && saved >= savedOf) gone = false;   /* あとから全部取れた */
   var t = savedOf ? '音の保存 ' + saved + '/' + savedOf : noStart ? '読みこみきれませんでした。ネットのよい所で、アプリを開き直してください' : '';
   if (gone) t += (t ? '　' : '') + '見つからない音があります。「アップデートを確認」を押してください';
   $('audio-state').textContent = t;
@@ -1087,12 +1088,16 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   navigator.serviceWorker.addEventListener('controllerchange', function(){ noteGroup(); saveAudio(); });
   window.addEventListener('load', function(){
     /* 最初の取り込みに失敗すると、音の保存が始まらない。通信が遅いだけの間は何も出さない */
-    function failedStart(){ noStart = true; showAudioState(); }
+    function failedStart(){
+      if (!$('store-state').hidden) return;   /* 保存を断る設定の端末。電波のせいではない */
+      noStart = true; showAudioState();
+    }
     navigator.serviceWorker.register('sw.js').then(function(reg){
       var w = reg.installing;
       if (w) w.addEventListener('statechange', function(){ if (w.state === 'redundant' && !reg.active) failedStart(); });
     }).catch(function(){
-      navigator.serviceWorker.getRegistration('./').then(function(r){ if (!r || !r.active) failedStart(); });
+      return navigator.serviceWorker.getRegistration('./').catch(function(){ return null; })
+        .then(function(r){ if (!r || !r.active) failedStart(); });
     });
     navigator.serviceWorker.ready.then(function(){ saveAudio(); });
     /* 進み具合と音を、端末が勝手に消さないように頼む（断られても動きは変わらない） */
