@@ -123,7 +123,11 @@ self.addEventListener('fetch', function(e){
   if (url.pathname.indexOf(AUDIO_PATH) === 0) return;
 
   e.respondWith(current().then(function(name){
-    if (!name) return fetch(req);
+    if (!name){
+      /* 端末が控えだけを消していた時。画面はネットから出し、裏で控えを作り直す */
+      if (req.mode === 'navigate') e.waitUntil(takeAll().then(store).catch(function(){}));
+      return fetch(req);
+    }
     return caches.open(name).then(function(c){
       return c.match(req, { ignoreSearch: true }).then(function(hit){
         if (hit) return hit;

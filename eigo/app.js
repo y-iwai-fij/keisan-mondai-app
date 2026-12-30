@@ -58,6 +58,27 @@ function loadAudioList(){
 
 /* ---------- アップデートを確認（押した時だけ。取り寄せと入れ替えは sw.js） ---------- */
 var updating = false;
+/* この画面を開いた時の控えの組（全部そろったものの名前）。端末の控えが別の組に替わっていたら、
+   画面の中の古い分と混ざらないように、メニューにいる時に読み直す。
+   （押したあとアプリを離れて返事を受け取れなかった時や、別の画面で押した時に起きる） */
+var opened = null;
+function group(){
+  if (!window.caches) return Promise.resolve(null);
+  return caches.keys().then(function(keys){
+    return Promise.all(keys.filter(function(k){ return /^eigo-drill-v\d+$/.test(k); }).map(function(k){
+      return caches.match('__done__', { cacheName:k }).then(function(hit){ return hit ? k : null; });
+    }));
+  }).then(function(a){ return a.filter(Boolean).sort().pop() || null; }).catch(function(){ return null; });
+}
+function noteGroup(){ return group().then(function(now){ opened = opened || now; }); }
+/* 読み直す時は true */
+function follow(){
+  return group().then(function(now){
+    if (menuKey || !opened || !now || now === opened) return false;
+    location.reload();
+    return true;
+  });
+}
 function within(ms, p){
   return new Promise(function(ok, ng){
     var t = setTimeout(function(){ ng(new Error('timeout')); }, ms);
@@ -97,8 +118,9 @@ function askUpdate(worker, say){
   return within(90000, new Promise(function(ok){
     var ch = new MessageChannel();
     ch.port1.onmessage = function(e){
-      if (e.data.changing) say('新しくしています…');
-      else ok(e.data.result);
+      if (e.data.changing) return say('新しくしています…');
+      ok(e.data.result);
+      if (!updating) follow();   /* 時間切れのあとに届いた返事 */
     };
     worker.postMessage({ type:'update' }, [ch.port2]);
   }));
@@ -116,11 +138,14 @@ function checkUpdate(){
   if (!('serviceWorker' in navigator)) return say(failed);
   lockMenu(true);
   say('確かめています…');
-  freshWorker().then(function(w){ return askUpdate(w, say); }).then(function(result){
+  freshWorker().then(function(w){ return askUpdate(w, say); }).catch(function(){ return 'failed'; }).then(function(result){
     if (result === 'updated') return location.reload();   /* 音は、読み直したあとで替わった分を取る */
-    lockMenu(false);
-    say(result === 'latest' ? '最新です' : failed);
-  }).catch(function(){ lockMenu(false); say(failed); });
+    return follow().then(function(moved){
+      if (moved) return;
+      lockMenu(false);
+      say(result === 'latest' ? '最新です' : failed);
+    });
+  });
 }
 $('update').addEventListener('click', checkUpdate);
 
@@ -155,8 +180,10 @@ function prepareSound(id){
   var url = audioURL(file);
   s.load = function(){
     s.ready = cachedAudio(url).then(function(hit){
-      return hit || fetch(url).then(function(r){ if (r.status !== 200) throw new Error('http'); return r; });
-    }).then(function(r){ return r.arrayBuffer(); }).then(function(buf){
+      if (hit) return hit.arrayBuffer();
+      /* 電波はあるのに返事が来ない時は20秒であきらめて、「とばす」を出す */
+      return within(20000, fetch(url).then(function(r){ if (r.status !== 200) throw new Error('http'); return r.arrayBuffer(); }));
+    }).then(function(buf){
       if (s.dead) return false;
       s.buf = buf;
       s.url = URL.createObjectURL(new Blob([buf], { type:'audio/mp4' }));
@@ -458,7 +485,7 @@ $('t3').addEventListener('click', function(){
   term3 = !term3; put('eigo-term3', term3);
   this.setAttribute('aria-pressed', String(term3));
 });
-$('back').addEventListener('click', function(){ renderMenu(); saveAudio(); });
+$('back').addEventListener('click', function(){ renderMenu(); follow(); saveAudio(); });
 
 function openMenu(m){
   menuKey = m.key;
@@ -896,7 +923,8 @@ RENDER.listen = function(q, head){
 /* ---------- 始め ---------- */
 renderMenu();
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
-  navigator.serviceWorker.addEventListener('controllerchange', function(){ saveAudio(); });
+  noteGroup();
+  navigator.serviceWorker.addEventListener('controllerchange', function(){ noteGroup(); saveAudio(); });
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js').catch(function(){});
     navigator.serviceWorker.ready.then(function(){ saveAudio(); });
@@ -904,6 +932,6 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
   });
   window.addEventListener('online', saveAudio);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) saveAudio(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) return; if (!updating) follow(); saveAudio(); });
 }
 })();
